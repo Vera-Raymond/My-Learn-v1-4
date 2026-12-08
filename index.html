@@ -58,13 +58,13 @@
  </div>
 </section>
 <div class="app auth-locked"><aside class="side"><div class="logo"><span>M</span>My Learn</div><nav class="nav"><button class="active" data-v="home">Overview</button><button data-v="courses">Courses</button><button data-v="time">Timetable</button><button data-v="progress">Progress</button><button data-v="settings">Settings</button></nav></aside>
-<main class="main"><header class="top"><div><div class="muted">YOUR PERSONAL LEARNING SPACE</div><h1 id="heading">Welcome to My Learn</h1></div><div class="account-strip"><span class="muted" id="today"></span><span class="muted" id="signedInEmail"></span><span class="muted" id="cloudSyncStatus">Cloud sync: waiting</span><button class="btn secondary" type="button" onclick="syncCloudData(true)">Sync now</button><button class="btn secondary" type="button" onclick="signOutUser()">Sign out</button></div></header>
+<main class="main"><header class="top"><div><div class="muted">YOUR PERSONAL LEARNING SPACE</div><h1 id="heading">Welcome to My Learn</h1></div><div class="account-strip"><span class="muted" id="today"></span><span class="muted" id="signedInEmail"></span><span class="pill" id="accountRoleBadge">Student</span><span class="muted" id="cloudSyncStatus">Cloud sync: waiting</span><button class="btn secondary" type="button" onclick="syncCloudData(true)">Sync now</button><button class="btn secondary" type="button" onclick="signOutUser()">Sign out</button></div></header>
 <section class="view active" id="home"><div class="hero"><div class="muted" style="color:#d9d3ff">YOUR LEARNING JOURNEY</div><h1>Learn with purpose. Grow with confidence.</h1><p>Plan your study time, complete lessons and unlock new levels as you progress.</p><br><button class="btn white" onclick="go('courses')">Continue learning →</button></div><div class="grid"><div class="card"><div class="muted">Courses</div><div class="num" id="courseCount">1</div><div class="muted">In your library</div></div><div class="card"><div class="muted">Lessons completed</div><div class="num" id="doneNum">0</div><div class="muted">Keep it up</div></div><div class="card"><div class="muted">Course progress</div><div class="num" id="pctNum">0%</div><div class="muted">Current course</div></div><div class="card"><div class="muted">Study sessions</div><div class="num" id="sessNum">0</div><div class="muted">In your timetable</div></div></div><div class="two"><div class="card"><h3>Continue your course</h3><b>Video Clipping</b><div class="muted">Beginner to freelance-ready</div><div class="progress"><span id="bar" style="width:0%"></span></div><div class="muted" id="courseSummary"></div></div><div class="card"><h3>Next study session</h3><div id="nextSession" class="empty">No sessions planned yet.</div></div></div><div class="card" style="margin-top:15px"><h3>Your learning path</h3><div id="homeLessons"></div></div></section>
 <section class="view" id="courses"><h2>My Courses</h2>
 <div class="card">
  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
   <h3>My Course Library</h3>
-  <button class="btn" onclick="showCourseForm()">+ Add Course</button>
+  <button class="btn" id="addCourseButton" onclick="showCourseForm()">+ Add Course</button>
  </div>
  <div id="courseLibrary"></div>
 </div>
@@ -199,6 +199,7 @@ const SUPABASE_URL = "https://vyyjgrdfrkiafxpddlar.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Wnptds4Nm69Gkm-idTD4qA_oMLKDw7_";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
+let currentRole = "student";
 let appStarted = false;
 let reminderTimer = null;
 let cloudSyncTimer = null;
@@ -246,9 +247,12 @@ async function activateUser(session){
  d.levelAssessments=d.levelAssessments||{};
  d.customQuestions=d.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
  try{
-  const {data,error}=await supabaseClient.from('profiles').select('full_name').eq('id',currentUser.id).maybeSingle();
+  const {data,error}=await supabaseClient.from('profiles').select('full_name, role').eq('id',currentUser.id).maybeSingle();
   if(error) console.warn('Profile lookup:',error.message);
   const fullName=data?.full_name || currentUser.user_metadata?.full_name || '';
+  currentRole=(data?.role==="instructor" || currentUser.user_metadata?.account_type==="instructor")?"instructor":"student";
+  document.getElementById("accountRoleBadge").textContent=currentRole==="instructor"?"Instructor":"Student";
+  document.getElementById("addCourseButton").classList.toggle("hidden",currentRole!=="instructor");
   if(fullName && !d.name){d.name=fullName;localStorage.setItem(KEY,JSON.stringify(d));}
  }catch(err){console.warn('Profile lookup failed:',err.message);}
  document.getElementById('signedInEmail').textContent=currentUser.email||'';
@@ -483,6 +487,7 @@ function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle
 const qs=[['What is video clipping?',['Turning long videos into short videos','Taking photos','Recording music'],0],['Where do you arrange clips in an editor?',['Export panel','Timeline','Settings'],1],['What does trimming do?',['Adds music','Shortens the start or end','Changes colour'],1],['Where do you import source files in CapCut?',['Media / Import','Export','Settings'],0],['Where do you place footage to edit it?',['Desktop','Timeline','Trash'],1],['What should you do after importing?',['Delete source','Place it on timeline and preview','Close CapCut'],1],['What does splitting do?',['Divides a clip','Exports a file','Adds subtitles'],0],['What makes captions readable?',['Clear, legible text','Tiny font','Low contrast'],0],['What should be clear above music?',['Spoken voice','Random sound','Nothing'],0],['Which is widely used for social video?',['MP4','DOCX','TXT'],0],['What is a portfolio for?',['Showing work samples','Storing passwords','Editing files'],0]];
 
 function showCourseForm(){
+ if(currentRole!=="instructor"){showAuthMessage("Only instructor accounts can create courses.");return;}
  document.getElementById('courseForm').classList.remove('hidden');
  document.getElementById('courseTitle').focus();
 }
