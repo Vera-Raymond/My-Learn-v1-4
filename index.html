@@ -74,6 +74,10 @@
  <p class="muted">Courses published by instructors will appear here.</p>
  <div id="publishedCourseCatalogue"><div class="empty">Loading published courses…</div></div>
 </div>
+<div class="card hidden" id="publishedCourseDetails" style="margin-top:15px">
+ <h3 id="publishedCourseDetailsTitle">Course details</h3>
+ <div id="publishedCourseLessons"></div>
+</div>
 
 <div class="card hidden" id="courseForm" style="margin-top:15px">
  <h3>Create a New Course</h3>
@@ -616,12 +620,50 @@ async function loadPublishedCourseCatalogue(){
      <div class="muted">${safeText(course.description||'')}</div>
      <div class="muted">${free?'Free course':'Paid course · NGN '+Number(course.price).toLocaleString('en-NG')}</div>
     </div>
-    <span class="pill">Published</span>
+    <button class="btn secondary" type="button" onclick="viewPublishedCourse('${course.id}')">View lessons</button>
    </div>`;
   }).join('');
  }catch(error){
   console.error('Published course catalogue:',error);
   box.innerHTML='<div class="notice">Could not load published courses: '+safeText(error.message||'Please try again.')+'</div><button class="btn secondary" type="button" onclick="loadPublishedCourseCatalogue()">Try again</button>';
+ }
+}
+
+async function viewPublishedCourse(courseId){
+ const panel=document.getElementById('publishedCourseDetails');
+ const title=document.getElementById('publishedCourseDetailsTitle');
+ const box=document.getElementById('publishedCourseLessons');
+ panel.classList.remove('hidden');
+ title.textContent='Course lessons';
+ box.innerHTML='<div class="empty">Loading lessons…</div>';
+ try{
+  const {data:course,error:courseError}=await supabaseClient.from('courses')
+   .select('id,title')
+   .eq('id',courseId)
+   .eq('is_published',true)
+   .single();
+  if(courseError)throw courseError;
+  title.textContent=course.title||'Course lessons';
+  const {data:lessons,error}=await supabaseClient.from('lessons')
+   .select('id,title,description,content,video_url,resource_url,lesson_order')
+   .eq('course_id',courseId)
+   .eq('is_published',true)
+   .order('lesson_order',{ascending:true});
+  if(error)throw error;
+  if(!lessons||!lessons.length){
+   box.innerHTML='<div class="empty">No published lessons are available in this course yet.</div>';
+   return;
+  }
+  box.innerHTML=lessons.map((lesson,index)=>`<div class="row" style="display:block">
+   <b>${index+1}. ${safeText(lesson.title||'Untitled lesson')}</b>
+   <div class="muted">${safeText(lesson.description||'')}</div>
+   ${lesson.content?'<p>'+safeText(lesson.content)+'</p>':''}
+   ${lesson.video_url?'<p><a href="'+safeText(lesson.video_url)+'" target="_blank" rel="noopener noreferrer">Watch lesson video</a></p>':''}
+   ${lesson.resource_url?'<p><a href="'+safeText(lesson.resource_url)+'" target="_blank" rel="noopener noreferrer">Open learning resource</a></p>':''}
+  </div>`).join('');
+ }catch(error){
+  console.error('Published course lessons:',error);
+  box.innerHTML='<div class="notice">The lessons could not be loaded. This may mean the student read permission for published lessons is not enabled yet. Details: '+safeText(error.message||'Unknown error')+'</div>';
  }
 }
 
