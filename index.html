@@ -524,6 +524,9 @@ function createCourse(event){
   id:'course-'+Date.now(),
   title:title,
   description:description,
+  price:0,
+  is_free:true,
+  is_published:false,
   lessons:[],
   scores:{},
   levelAssessments:{},
@@ -564,9 +567,23 @@ function editCourse(id){
  course.title=newTitle.trim();
  course.description=newDescription.trim();
 
+ const paidChoice=confirm('Should this course be PAID? Choose Cancel for a FREE course.');
+ if(paidChoice){
+  const enteredPrice=prompt('Enter the course price in Nigerian Naira (NGN):',String(course.price||1000));
+  if(enteredPrice===null)return;
+  const amount=Number(enteredPrice);
+  if(!Number.isFinite(amount)||amount<1){alert('Enter a valid price of at least NGN 1.');return;}
+  course.price=amount;
+  course.is_free=false;
+ }else{
+  course.price=0;
+  course.is_free=true;
+ }
+ course.is_published=confirm('Publish this course now so it can appear in the student catalogue?');
+
  save();
 
- alert('Course updated successfully!');
+ alert('Course updated. Pricing and publishing status will sync to Supabase.');
 }
 
 function enrollInCourse(localCourseId){
@@ -1259,13 +1276,13 @@ async function syncCloudData(showAlert=false){
     if(lookup.error)throw new Error('Course lookup: '+lookup.error.message);
     cloudCourse=lookup.data;
    }
-   const coursePayload={title:course.title,description:course.description||'',instructor_id:currentUser.id,updated_at:new Date().toISOString()};
+   const coursePayload={title:course.title,description:course.description||'',instructor_id:currentUser.id,price:course.is_free===false?Number(course.price)||0:0,is_free:course.is_free!==false,is_published:course.is_published===true,updated_at:new Date().toISOString()};
    if(cloudCourse){
     const update=await supabaseClient.from('courses').update(coursePayload).eq('id',cloudCourse.id);
     if(update.error)throw new Error('Course save: '+update.error.message);
     cloudCourseId=cloudCourse.id;
    }else{
-    const insert=await supabaseClient.from('courses').insert({...coursePayload,price:0,is_free:true,is_published:false}).select('id').single();
+    const insert=await supabaseClient.from('courses').insert(coursePayload).select('id').single();
     if(insert.error)throw new Error('Course creation: '+insert.error.message);
     cloudCourseId=insert.data.id;
    }
