@@ -1271,22 +1271,24 @@ async function syncCloudData(showAlert=false){
    }
    course._cloudId=cloudCourseId;
    syncedCourses++;
-   // Sync only enrolments the learner explicitly created in My Learn.
+   // Browser sync may create FREE enrolments only. Paid access must be
+   // activated exclusively by the server after Paystack verification.
    const localEnrollment=d.enrollments.find(e=>e.courseLocalId===course.id);
    if(localEnrollment){
-    const existingEnrollment=await supabaseClient.from('enrollments').select('id').eq('student_id',currentUser.id).eq('course_id',cloudCourseId).maybeSingle();
-    if(existingEnrollment.error)throw new Error('Enrollment lookup: '+existingEnrollment.error.message);
-    if(existingEnrollment.data){
-     localEnrollment._cloudId=existingEnrollment.data.id;
-    }else{
-     const allowedPaymentStatuses=['not_required','pending','paid','failed'];
-     const normalizedPaymentStatus=(localEnrollment.enrollment_type==='free'||(course.is_free!==false && !(Number(course.price)>0)))?'not_required':(allowedPaymentStatuses.includes(localEnrollment.payment_status)?localEnrollment.payment_status:'pending');
-     const enrollmentPayload={student_id:currentUser.id,course_id:cloudCourseId,enrollment_type:'free',payment_status:normalizedPaymentStatus,access_status:'active'};
-     const createdEnrollment=await supabaseClient.from('enrollments').insert(enrollmentPayload).select('id').single();
-     if(createdEnrollment.error)throw new Error('Enrollment creation: '+createdEnrollment.error.message);
-     localEnrollment._cloudId=createdEnrollment.data.id;
+    const isActuallyFree=course.is_free===true || (course.is_free!==false && !(Number(course.price)>0));
+    if(isActuallyFree){
+     const existingEnrollment=await supabaseClient.from('enrollments').select('id').eq('student_id',currentUser.id).eq('course_id',cloudCourseId).maybeSingle();
+     if(existingEnrollment.error)throw new Error('Enrollment lookup: '+existingEnrollment.error.message);
+     if(existingEnrollment.data){
+      localEnrollment._cloudId=existingEnrollment.data.id;
+     }else{
+      const enrollmentPayload={student_id:currentUser.id,course_id:cloudCourseId,enrollment_type:'free',payment_status:'not_required',access_status:'active'};
+      const createdEnrollment=await supabaseClient.from('enrollments').insert(enrollmentPayload).select('id').single();
+      if(createdEnrollment.error)throw new Error('Enrollment creation: '+createdEnrollment.error.message);
+      localEnrollment._cloudId=createdEnrollment.data.id;
+     }
+     syncedEnrollments++;
     }
-    syncedEnrollments++;
    }
    for(let index=0;index<course.lessons.length;index++){
     const lesson=course.lessons[index];
