@@ -1,0 +1,1404 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#17152e"><link rel="manifest" href="manifest.json"><title>My Learn V1.4</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f6fb;color:#20233a;font:15px system-ui}button,input,select{font:inherit}button{cursor:pointer}.app{display:grid;grid-template-columns:230px 1fr;min-height:100vh}.side{background:#17152e;color:white;padding:25px 17px}.logo{font-size:22px;font-weight:800;margin:5px 8px 35px}.logo span{background:#7968f0;padding:8px 12px;border-radius:12px;margin-right:9px}.nav button{display:block;width:100%;border:0;background:none;color:#c6c4d8;text-align:left;padding:13px;border-radius:10px;margin:4px 0}.nav button.active,.nav button:hover{background:#302c51;color:white}.main{padding:28px;max-width:1200px;width:100%;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:23px}.muted{color:#7d8297;font-size:13px}.hero{background:linear-gradient(120deg,#332b68,#7665e9);color:white;border-radius:20px;padding:27px;margin-bottom:18px}.hero h1{margin:5px 0;font-size:27px}.hero p{color:#e1ddff;margin:0}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin:17px 0}.card{background:white;border:1px solid #e8e9f0;border-radius:16px;padding:17px;box-shadow:0 8px 24px #26264a08}.num{font-size:27px;font-weight:800;margin:5px 0}.two{display:grid;grid-template-columns:1.2fr 1fr;gap:15px}.view{display:none}.view.active{display:block}h2{font-size:22px;margin:0 0 14px}h3{margin:0 0 12px;font-size:16px}.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eee}.row:last-child{border:0}.grow{flex:1}.pill{font-size:11px;padding:5px 9px;border-radius:30px;background:#efedff;color:#5c4bc7}.done{background:#e4f7ed;color:#16865b}.locked{opacity:.5}.btn{border:0;background:#6958df;color:white;padding:10px 15px;border-radius:10px;font-weight:700}.btn.secondary{background:#efedff;color:#5948c5}.btn.white{background:white;color:#4636a4}.field{margin:12px 0}.field label{display:block;font-size:12px;font-weight:700;margin-bottom:5px}.field input,.field select{width:100%;padding:10px;border:1px solid #dddfea;border-radius:9px;background:white}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.lesson input{accent-color:#6958df;width:18px;height:18px}.quiz{border:1px solid #ececf2;padding:13px;border-radius:12px;margin:12px 0}.quiz label{display:block;margin:8px 0;font-size:14px}.leveltag{display:inline-block;background:#eeeaff;color:#5948c5;padding:4px 8px;border-radius:20px;font-size:11px;font-weight:700}.notice{background:#f0efff;color:#5848b9;border-radius:10px;padding:11px;font-size:13px;margin:12px 0}.success{background:#e7f7ef;color:#16764f}.progress{height:8px;background:#ececf3;border-radius:20px;margin:9px 0;overflow:hidden}.progress span{display:block;height:100%;background:#7665e9}.session{display:grid;grid-template-columns:95px 1fr auto;gap:10px;padding:12px 0;border-bottom:1px solid #eee}.empty{padding:20px;text-align:center;color:#85899b;border:1px dashed #ddd;border-radius:12px}.analytics-row{display:grid;grid-template-columns:110px 1fr 48px;gap:10px;align-items:center;margin:12px 0}.analytics-track{height:10px;background:#ececf3;border-radius:20px;overflow:hidden}.analytics-track span{display:block;height:100%;background:#7665e9}.certificate{border:2px solid #d8cfa5;background:linear-gradient(135deg,#fffdf5,#fff);padding:24px;text-align:center;border-radius:14px}.certificate h2{font-family:Georgia,serif;color:#40356e;font-size:28px}.question-item{border:1px solid #ececf2;border-radius:10px;padding:10px;margin:8px 0}.foot{text-align:center;color:#a1a4b2;font-size:11px;margin:25px}.hidden{display:none!important}
+@media(max-width:800px){.app{grid-template-columns:1fr}.side{padding:10px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:3}.logo{margin:0;font-size:17px}.nav{display:flex}.nav button{width:auto;font-size:0;padding:9px}.nav button:after{font-size:16px}.nav button[data-v=home]:after{content:"⌂"}.nav button[data-v=courses]:after{content:"▤"}.nav button[data-v=time]:after{content:"▦"}.nav button[data-v=progress]:after{content:"◴"}.nav button[data-v=settings]:after{content:"⚙"}.main{padding:18px}.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:480px){
+ .top h1{font-size:21px}.hero{padding:21px}.hero h1{font-size:23px}.formgrid{grid-template-columns:1fr}
+ .main{padding:12px}.card{padding:14px}.row{flex-wrap:wrap;align-items:flex-start}
+ .row .grow{min-width:55%}.row .btn{font-size:12px;padding:8px 10px}
+ .session{grid-template-columns:1fr;gap:4px}.analytics-row{grid-template-columns:82px 1fr 40px;gap:6px}
+ .nav{gap:2px}.nav button{padding:8px 10px;margin:0}.btn{min-height:40px}
+ input,select{max-width:100%}
+}
+
+.auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:linear-gradient(135deg,#17152e,#39316c)}
+.auth-card{width:100%;max-width:440px;background:#fff;border-radius:20px;padding:28px;box-shadow:0 18px 60px #0003}
+.auth-card h1{margin:0 0 8px;color:#292447}.auth-card p{color:#74778b;line-height:1.5}
+.auth-card .field input{width:100%;padding:12px;border:1px solid #dddfea;border-radius:9px}
+.auth-card button{margin-top:8px}.auth-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.auth-error{color:#a22;background:#fff0f0;padding:10px;border-radius:8px;margin-top:12px;font-size:13px}
+.auth-success{color:#176b4b;background:#eaf8f0;padding:10px;border-radius:8px;margin-top:12px;font-size:13px}
+.app.auth-locked{display:none!important}.account-strip{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
+@media(max-width:480px){.auth-card{padding:21px}}
+</style></head><body>
+<section id="authScreen" class="auth-screen">
+ <div class="auth-card">
+  <div class="logo" style="margin:0 0 18px;color:#17152e"><span>M</span>My Learn</div>
+  <div id="authLoginView">
+   <h1>Welcome back</h1><p>Sign in to continue your learning journey.</p>
+   <form id="loginForm">
+    <div class="field"><label>Email address</label><input id="loginEmail" type="email" autocomplete="email" required></div>
+    <div class="field"><label>Password</label><input id="loginPassword" type="password" autocomplete="current-password" required></div>
+    <button class="btn" type="submit" style="width:100%">Sign in</button>
+   </form>
+   <div class="auth-actions"><button class="btn secondary" type="button" onclick="showAuthView('signup')">Create an account</button><button class="btn secondary" type="button" onclick="showAuthView('reset')">Forgot password?</button></div>
+  </div>
+  <div id="authSignupView" class="hidden">
+   <h1>Create your account</h1><p>Register as a My Learn student.</p>
+   <form id="signupForm">
+    <div class="field"><label>Full name</label><input id="signupName" autocomplete="name" maxlength="100" required></div>
+    <div class="field"><label>Email address</label><input id="signupEmail" type="email" autocomplete="email" required></div>
+    <div class="field"><label>Password (at least 8 characters)</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+    <button class="btn" type="submit" style="width:100%">Create account</button>
+   </form>
+   <div class="auth-actions"><button class="btn secondary" type="button" onclick="showAuthView('login')">Back to sign in</button></div>
+  </div>
+  <div id="authResetView" class="hidden">
+   <h1>Reset password</h1><p>Enter your email and we'll send you a password-reset link.</p>
+   <form id="resetForm"><div class="field"><label>Email address</label><input id="resetEmail" type="email" autocomplete="email" required></div><button class="btn" type="submit" style="width:100%">Send reset link</button></form>
+   <div class="auth-actions"><button class="btn secondary" type="button" onclick="showAuthView('login')">Back to sign in</button></div>
+  </div>
+  <div id="authNewPasswordView" class="hidden">
+   <h1>Choose a new password</h1><p>Enter your new password below.</p>
+   <form id="newPasswordForm"><div class="field"><label>New password</label><input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></div><button class="btn" type="submit" style="width:100%">Update password</button></form>
+  </div>
+  <div id="authMessage" aria-live="polite"></div>
+ </div>
+</section>
+<div class="app auth-locked"><aside class="side"><div class="logo"><span>M</span>My Learn</div><nav class="nav"><button class="active" data-v="home">Overview</button><button data-v="courses">Courses</button><button data-v="time">Timetable</button><button data-v="progress">Progress</button><button data-v="settings">Settings</button></nav></aside>
+<main class="main"><header class="top"><div><div class="muted">YOUR PERSONAL LEARNING SPACE</div><h1 id="heading">Welcome to My Learn</h1></div><div class="account-strip"><span class="muted" id="today"></span><span class="muted" id="signedInEmail"></span><span class="muted" id="cloudSyncStatus">Cloud sync: waiting</span><button class="btn secondary" type="button" onclick="syncCloudData(true)">Sync now</button><button class="btn secondary" type="button" onclick="signOutUser()">Sign out</button></div></header>
+<section class="view active" id="home"><div class="hero"><div class="muted" style="color:#d9d3ff">YOUR LEARNING JOURNEY</div><h1>Learn with purpose. Grow with confidence.</h1><p>Plan your study time, complete lessons and unlock new levels as you progress.</p><br><button class="btn white" onclick="go('courses')">Continue learning →</button></div><div class="grid"><div class="card"><div class="muted">Courses</div><div class="num" id="courseCount">1</div><div class="muted">In your library</div></div><div class="card"><div class="muted">Lessons completed</div><div class="num" id="doneNum">0</div><div class="muted">Keep it up</div></div><div class="card"><div class="muted">Course progress</div><div class="num" id="pctNum">0%</div><div class="muted">Current course</div></div><div class="card"><div class="muted">Study sessions</div><div class="num" id="sessNum">0</div><div class="muted">In your timetable</div></div></div><div class="two"><div class="card"><h3>Continue your course</h3><b>Video Clipping</b><div class="muted">Beginner to freelance-ready</div><div class="progress"><span id="bar" style="width:0%"></span></div><div class="muted" id="courseSummary"></div></div><div class="card"><h3>Next study session</h3><div id="nextSession" class="empty">No sessions planned yet.</div></div></div><div class="card" style="margin-top:15px"><h3>Your learning path</h3><div id="homeLessons"></div></div></section>
+<section class="view" id="courses"><h2>My Courses</h2>
+<div class="card">
+ <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+  <h3>My Course Library</h3>
+  <button class="btn" onclick="showCourseForm()">+ Add Course</button>
+ </div>
+ <div id="courseLibrary"></div>
+</div>
+
+<div class="card hidden" id="courseForm" style="margin-top:15px">
+ <h3>Create a New Course</h3>
+ <form id="newCourseForm" onsubmit="createCourse(event)">
+  <div class="field">
+   <label>Course name</label>
+   <input id="courseTitle" required maxlength="80" placeholder="e.g. Graphic Design">
+  </div>
+  <div class="field">
+   <label>Course description</label>
+   <input id="courseDescription" maxlength="200" placeholder="What will you learn?">
+  </div>
+  <button class="btn">Create Course</button>
+  <button class="btn secondary" type="button" onclick="hideCourseForm()">Cancel</button>
+ </form>
+</div>
+
+<div class="card" style="margin-top:15px">
+ <h3 id="activeCourseTitle">Video Clipping</h3>
+ <p class="muted" id="activeCourseDescription">Learn to turn long videos into engaging short clips and build freelance skills.</p>
+<div class="card" style="margin:12px 0;background:#faf9ff">
+ <h3>Rate this course</h3>
+ <div class="field"><label>Your rating</label><select id="courseRating"><option value="0">Choose a rating</option><option value="5">★★★★★ — Excellent</option><option value="4">★★★★ — Very good</option><option value="3">★★★ — Good</option><option value="2">★★ — Needs improvement</option><option value="1">★ — Poor</option></select></div>
+ <div class="field"><label>Your feedback</label><input id="courseFeedback" maxlength="300" placeholder="What is helpful, or what could be improved?"></div>
+ <button type="button" class="btn secondary" onclick="saveCourseFeedback()">Save feedback</button>
+ <span id="feedbackStatus" class="muted"></span>
+</div>
+<div style="margin:12px 0">
+ <button class="btn" onclick="showLessonForm()">+ Add Lesson</button>
+</div>
+
+<div class="card hidden" id="lessonForm" style="margin-bottom:15px">
+ <h3>Add a New Lesson</h3>
+ <form id="newLessonForm" onsubmit="createLesson(event)">
+  <div class="field">
+   <label>Lesson title</label>
+   <input id="lessonTitle" required maxlength="100" placeholder="e.g. Introduction to Photoshop">
+  </div>
+  <div class="field">
+   <label>Lesson description</label>
+   <input id="lessonDescription" maxlength="200" placeholder="What will this lesson teach?">
+  </div>
+  <div class="formgrid">
+   <div class="field">
+    <label>Learning level</label>
+    <select id="lessonLevel" required>
+     <option value="Beginner">Beginner</option>
+     <option value="Intermediate">Intermediate</option>
+     <option value="Advanced">Advanced</option>
+    </select>
+   </div>
+   <div class="field">
+    <label>Lesson category</label>
+    <select id="lessonCategory" required>
+     <option value="General Lesson">General Lesson</option>
+     <option value="Practical Exercise">Practical Exercise</option>
+     <option value="Assessment">Assessment</option>
+    </select>
+   </div>
+  </div>
+
+
+<div class="field">
+ <label>Learning resource link (YouTube or website)</label>
+ <input id="lessonResource" type="url" placeholder="https://example.com">
+</div>
+
+<div class="field">
+ <label>Lesson video link (YouTube)</label>
+ <input id="lessonVideo" type="url" placeholder="https://www.youtube.com/watch?v=VIDEO_ID">
+</div>
+
+
+<div class="field">
+ <label>Practical exercise</label>
+ <input id="lessonExercise" maxlength="300" placeholder="What should the learner practise?">
+</div>
+
+  <button class="btn">Save Lesson</button>
+  <button type="button" class="btn secondary" onclick="hideLessonForm()">Cancel</button>
+ </form>
+</div>
+
+<input
+ type="text"
+ id="lessonSearch"
+ placeholder="Search your lessons..."
+ oninput="searchLessons()"
+ style="width:100%;padding:12px;margin:12px 0;border:1px solid #ddd;border-radius:8px;"
+>
+<button
+ type="button"
+ class="btn secondary"
+ onclick="document.getElementById('lessonSearch').value='';searchLessons();"
+>
+ Clear Search
+</button>
+<div class="field">
+ <label>Filter lessons by category</label>
+ <select id="lessonCategoryFilter" onchange="searchLessons()">
+  <option value="All">All Categories</option>
+  <option value="General Lesson">General Lesson</option>
+  <option value="Practical Exercise">Practical Exercise</option>
+  <option value="Assessment">Assessment</option>
+ </select>
+</div>
+ <div id="lessons"></div>
+</div>
+<div class="card" style="margin-top:15px"><h3>Lesson assessment</h3><div class="muted">Pass mark: <b id="passLabel">80%</b>. Complete the current lesson, then pass its quiz to unlock the next lesson.</div><div id="quiz"></div></div>
+<div class="card" style="margin-top:15px"><h3>Level completion assessment</h3><p class="muted">After passing every lesson quiz in a level, take that level's final assessment to unlock the next level.</p><div id="levelQuiz"></div></div><div class="card" style="margin-top:15px"><h3>Build your own final-assessment questions</h3><p class="muted">Add questions for this course. Once you have added at least three questions for a level, those questions will be used for that level’s final assessment instead of the built-in questions.</p><form id="customQuestionForm" onsubmit="addCustomQuestion(event)"><div class="field"><label>Learning level</label><select id="customQuestionLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div><div class="field"><label>Question</label><input id="customQuestionText" required maxlength="240" placeholder="Enter your question"></div><div class="formgrid"><div class="field"><label>Option A</label><input id="customOption0" required maxlength="120"></div><div class="field"><label>Option B</label><input id="customOption1" required maxlength="120"></div><div class="field"><label>Option C</label><input id="customOption2" required maxlength="120"></div><div class="field"><label>Correct answer</label><select id="customCorrect"><option value="0">Option A</option><option value="1">Option B</option><option value="2">Option C</option></select></div></div><button class="btn">Add assessment question</button></form><div id="customQuestionList"></div></div></section>
+<section class="view" id="time"><h2>My Timetable</h2><div class="two"><div class="card"><h3>Add a study session</h3><form id="sessionForm"><div class="field"><label>What will you study?</label><input id="stitle" required placeholder="e.g. CapCut practice"></div><div class="formgrid"><div class="field"><label>Date</label><input type="date" id="sdate" required></div><div class="field"><label>Start time</label><input type="time" id="stime" required></div></div><div class="field"><label>Duration</label><select id="duration"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></div><button class="btn">Save session</button></form></div><div class="card"><h3>Build a routine</h3><p class="muted">A good starting point is 45–60 minutes per session, four or five days each week.</p><div class="notice">Tip: choose a time you can realistically protect from distractions.</div></div></div><div class="card" style="margin-top:15px"><h3>Planned sessions</h3><div id="sessions"></div></div></section>
+<section class="view" id="progress"><h2>My Progress & Analytics</h2><div class="grid"><div class="card"><div class="muted">Lessons completed</div><div class="num" id="pDone">0</div></div><div class="card"><div class="muted">Assessments passed</div><div class="num" id="pPassed">0</div></div><div class="card"><div class="muted">Best score</div><div class="num" id="pBest">—</div></div><div class="card"><div class="muted">Completion</div><div class="num" id="pPct">0%</div></div></div><div class="card"><h3>Course completion</h3><div class="progress"><span id="pBar"></span></div><p class="muted" id="pMessage"></p></div>
+<div class="card" style="margin-top:15px"><h3>Study streak & achievements</h3>
+ <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+  <div><div class="muted">Current study streak</div><div class="num" id="streakCount">0 days</div></div>
+  <div><div class="muted">Active study days</div><div class="num" id="activeDays">0</div></div>
+ </div>
+ <div id="achievementList" class="muted"></div>
+</div><div class="card" style="margin-top:15px"><h3>Progress by learning level</h3><div id="levelAnalytics"></div></div><div class="card" style="margin-top:15px"><h3>Course certificate</h3><div id="certificateArea"></div><p class="muted" id="certificateIdInfo"></p></div></section>
+<section class="view" id="settings"><h2>Settings & Backup</h2><div class="two"><div class="card"><h3>Student profile</h3>
+<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+ <img id="profilePreview" alt="Profile photo preview" src="" style="width:82px;height:82px;border-radius:50%;object-fit:cover;background:#efedff;border:3px solid #e4e0ff;display:none">
+ <div class="field" style="flex:1;min-width:180px"><label>Profile photo</label><input id="profilePhoto" type="file" accept="image/*"><small class="muted">A small compressed copy is saved on this device.</small></div>
+</div>
+<div class="field"><label>Your name</label><input id="name" placeholder="Your name"></div>
+<div class="field"><label>Assessment pass mark (%)</label><input id="pass" type="number" min="50" max="100"></div><button class="btn" onclick="savePrefs()">Save preferences</button></div><div class="card"><h3>Backup your progress</h3><p class="muted">Your information is saved in this browser. Download a backup to transfer it to another device.</p><button class="btn" onclick="backup()">Download backup</button><div class="field"><label>Restore a backup file</label><input type="file" id="restore" accept="application/json"></div><button class="btn secondary" onclick="resetApp()">Reset app data</button><p class="muted" id="backupMsg"></p></div></div><div class="card" style="margin-top:15px"><h3>Study reminders</h3><p class="muted">Allow notifications so My Learn can remind you about a timetable session while this app is open in your browser.</p><button class="btn" onclick="enableReminders()">Enable browser reminders</button><p class="muted" id="reminderStatus">Reminder permission has not been requested.</p></div><div class="card" style="margin-top:15px"><h3>About version 1.4</h3><p class="muted">Adds learner profiles, course feedback, study streaks and achievements, certificate IDs, mobile refinements and safer backup handling, alongside V1.2 features. Student accounts use Supabase authentication. Student accounts use Supabase. Courses, lessons, explicitly created free enrolments, lesson completion/quiz progress, assessment questions, assessment attempts and assessment results synchronise to Supabase when you use Sync now. Paid-course payment processing is not connected yet. Timetables, certificates, reviews, custom assessment content and other personal settings remain stored in this browser in this build. Use Sync now to retry a cloud sync.</p></div></section><div class="foot">MY LEARN · VERSION 1.4</div></main></div>
+<script>
+const SUPABASE_URL = "https://vyyjgrdfrkiafxpddlar.supabase.co";
+const SUPABASE_KEY = "sb_publishable_Wnptds4Nm69Gkm-idTD4qA_oMLKDw7_";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+let appStarted = false;
+let reminderTimer = null;
+let cloudSyncTimer = null;
+let cloudSyncRunning = false;
+
+function showAuthMessage(message, type='error'){
+ const box=document.getElementById('authMessage');
+ box.className=type==='success'?'auth-success':'auth-error';
+ box.textContent=message;
+}
+function clearAuthMessage(){const box=document.getElementById('authMessage');box.className='';box.textContent='';}
+function showAuthView(view){
+ clearAuthMessage();
+ ['login','signup','reset','newPassword'].forEach(name=>{
+  const el=document.getElementById('auth'+name.charAt(0).toUpperCase()+name.slice(1)+'View');
+  if(el)el.classList.toggle('hidden',name!==view);
+ });
+}
+function setAuthScreen(show){
+ document.getElementById('authScreen').style.display=show?'flex':'none';
+ document.querySelector('.app').classList.toggle('auth-locked',show);
+}
+function startAuthenticatedApp(){
+ if(appStarted)return;
+ appStarted=true;
+ sdate.value=new Date().toISOString().slice(0,10);
+ loadProfilePhoto();
+ if('serviceWorker' in navigator && location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+ render();checkStudyReminders();reminderTimer=setInterval(checkStudyReminders,30000);
+}
+async function activateUser(session){
+ currentUser=session.user;
+ const userKey='my-learn-data-v1-'+currentUser.id;
+ const legacyKey='my-learn-data-v1';
+ if(!localStorage.getItem(userKey) && !localStorage.getItem('my-learn-legacy-migrated')){
+  const legacy=localStorage.getItem(legacyKey);
+  if(legacy)localStorage.setItem(userKey,legacy);
+  localStorage.setItem('my-learn-legacy-migrated','yes');
+ }
+ KEY=userKey;
+ d=read();
+ d.activityDates=Array.isArray(d.activityDates)?d.activityDates:[];
+ d.profilePhoto=typeof d.profilePhoto==='string'?d.profilePhoto:'';
+ d.courses.forEach(c=>{c.feedback=c.feedback||{rating:0,comment:''};c.certificateId=c.certificateId||'';});
+ d.levelAssessments=d.levelAssessments||{};
+ d.customQuestions=d.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
+ try{
+  const {data,error}=await supabaseClient.from('profiles').select('full_name').eq('id',currentUser.id).maybeSingle();
+  if(error) console.warn('Profile lookup:',error.message);
+  const fullName=data?.full_name || currentUser.user_metadata?.full_name || '';
+  if(fullName && !d.name){d.name=fullName;localStorage.setItem(KEY,JSON.stringify(d));}
+ }catch(err){console.warn('Profile lookup failed:',err.message);}
+ document.getElementById('signedInEmail').textContent=currentUser.email||'';
+ setAuthScreen(false);
+ startAuthenticatedApp();
+ await syncCloudData(false);
+}
+async function initAuth(){
+ document.getElementById('loginForm').addEventListener('submit',async e=>{
+  e.preventDefault();clearAuthMessage();
+  const button=e.submitter; if(button)button.disabled=true;
+  try{
+   const {data,error}=await supabaseClient.auth.signInWithPassword({email:loginEmail.value.trim(),password:loginPassword.value});
+   if(error)throw error;
+   if(data.session)await activateUser(data.session);
+  }catch(err){showAuthMessage(err.message||'Sign in failed. Please try again.');}
+  finally{if(button)button.disabled=false;}
+ });
+ document.getElementById('signupForm').addEventListener('submit',async e=>{
+  e.preventDefault();clearAuthMessage();
+  const button=e.submitter;if(button)button.disabled=true;
+  try{
+   const fullName=signupName.value.trim();
+   const {data,error}=await supabaseClient.auth.signUp({email:signupEmail.value.trim(),password:signupPassword.value,options:{data:{full_name:fullName}}});
+   if(error)throw error;
+   if(data.session){await activateUser(data.session);}
+   else{showAuthView('login');showAuthMessage('Registration received. Check your email to confirm your account, then return here to sign in.','success');}
+  }catch(err){showAuthMessage(err.message||'Registration failed. Please try again.');}
+  finally{if(button)button.disabled=false;}
+ });
+ document.getElementById('resetForm').addEventListener('submit',async e=>{
+  e.preventDefault();clearAuthMessage();
+  try{
+   const {error}=await supabaseClient.auth.resetPasswordForEmail(resetEmail.value.trim(),{redirectTo:location.href});
+   if(error)throw error;
+   showAuthMessage('If that email belongs to an account, a password-reset link has been sent.','success');
+  }catch(err){showAuthMessage(err.message||'Could not send the reset email.');}
+ });
+ document.getElementById('newPasswordForm').addEventListener('submit',async e=>{
+  e.preventDefault();clearAuthMessage();
+  try{
+   const {error}=await supabaseClient.auth.updateUser({password:newPassword.value});
+   if(error)throw error;
+   showAuthMessage('Password updated. You can continue using My Learn.','success');
+   showAuthView('login');
+  }catch(err){showAuthMessage(err.message||'Could not update password.');}
+ });
+ supabaseClient.auth.onAuthStateChange((event,session)=>{
+  if(event==='PASSWORD_RECOVERY'){setAuthScreen(true);showAuthView('newPassword');return;}
+  if(session && !currentUser){setTimeout(()=>activateUser(session),0);}
+  if(!session && currentUser){currentUser=null;appStarted=false;if(reminderTimer)clearInterval(reminderTimer);setAuthScreen(true);showAuthView('login');}
+ });
+ const {data,error}=await supabaseClient.auth.getSession();
+ if(error){showAuthMessage(error.message);return;}
+ if(data.session)await activateUser(data.session);else{setAuthScreen(true);showAuthView('login');}
+}
+async function signOutUser(){
+ const {error}=await supabaseClient.auth.signOut();
+ if(error)alert('Could not sign out: '+error.message);
+}
+
+let KEY='my-learn-data-v1';'my-learn-data-v1';
+
+const initial={
+ name:'',
+ pass:80,
+ lessons:[
+  {t:'Introduction to Video Clipping',d:'Understand what clipping is and how the workflow works.',level:'Beginner',category:'General Lesson',done:true,open:true},
+  {t:'Importing Footage in CapCut',d:'Import a video and create your first clip.',level:'Beginner',category:'General Lesson',done:false,open:true},
+  {t:'Cutting, Trimming and Splitting',d:'Remove unwanted sections and shape a clip.',level:'Intermediate',category:'General Lesson',done:false,open:false},
+  {t:'Adding Text and Captions',d:'Create readable captions and titles.',level:'Intermediate',category:'General Lesson',done:false,open:false},
+  {t:'Audio, Music and Sound',d:'Balance speech and background audio.',level:'Intermediate',category:'General Lesson',done:false,open:false},
+  {t:'Exporting for Social Media',d:'Export clips in the right format.',level:'Advanced',category:'General Lesson',done:false,open:false},
+  {t:'Building a Freelance Portfolio',d:'Prepare samples and find potential clients.',level:'Advanced',category:'Practical Exercise',done:false,open:false}
+ ],
+ sessions:[],
+ scores:{}
+};
+
+function read(){
+ try{
+  let data=JSON.parse(localStorage.getItem(KEY));
+  if(!data)data=JSON.parse(JSON.stringify(initial));
+  data.sessions=Array.isArray(data.sessions)?data.sessions:[];
+  data.enrollments=Array.isArray(data.enrollments)?data.enrollments:[];
+  data.pass=Number(data.pass)||80;
+
+  if(!Array.isArray(data.courses)||data.courses.length===0){
+   data.courses=[{
+    id:'video-clipping',
+    title:'Video Clipping',
+    description:'Learn to turn long videos into engaging short clips and build freelance skills.',
+    lessons:data.lessons||JSON.parse(JSON.stringify(initial.lessons)),
+    scores:data.scores||{},
+    levelAssessments:{},
+    customQuestions:{Beginner:[],Intermediate:[],Advanced:[]}
+   }];
+   data.activeCourseId='video-clipping';
+  }
+
+  data.courses.forEach(course=>{
+   course.lessons=Array.isArray(course.lessons)?course.lessons:[];
+   course.scores=course.scores||{};
+   course.levelAssessments=course.levelAssessments||{};
+   course.customQuestions=course.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
+   course.feedback=course.feedback||{rating:0,comment:''};
+   course.certificateId=course.certificateId||'';
+   ['Beginner','Intermediate','Advanced'].forEach(level=>{if(!Array.isArray(course.customQuestions[level]))course.customQuestions[level]=[];});
+   course.lessons.forEach((lesson,index)=>{
+    if(!lesson.level){
+     if(['Beginner','Intermediate','Advanced'].includes(lesson.category)){
+      lesson.level=lesson.category;
+      lesson.category='General Lesson';
+     }else if(course.id==='video-clipping' && initial.lessons[index]){
+      lesson.level=initial.lessons[index].level;
+     }else{
+      lesson.level='Beginner';
+     }
+    }
+    if(!lesson.category)lesson.category='General Lesson';
+    if(typeof lesson.done!=='boolean')lesson.done=false;
+    if(typeof lesson.open!=='boolean')lesson.open=false;
+   });
+  });
+
+  const active=data.courses.find(c=>c.id===data.activeCourseId)||data.courses[0];
+  data.activeCourseId=active.id;
+  data.lessons=active.lessons;
+  data.scores=active.scores;
+  data.levelAssessments=active.levelAssessments;
+  data.customQuestions=active.customQuestions;
+  return data;
+ }catch(error){
+  let data=JSON.parse(JSON.stringify(initial));
+  data.courses=[{
+   id:'video-clipping',title:'Video Clipping',
+   description:'Learn to turn long videos into engaging short clips and build freelance skills.',
+   lessons:data.lessons,scores:data.scores,levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]}
+  }];
+  data.activeCourseId='video-clipping';
+  data.levelAssessments={};
+  data.customQuestions={Beginner:[],Intermediate:[],Advanced:[]};
+  return data;
+ }
+}
+
+let d=read();
+d.enrollments=Array.isArray(d.enrollments)?d.enrollments:[];
+d.activityDates=Array.isArray(d.activityDates)?d.activityDates:[];
+d.profilePhoto=typeof d.profilePhoto==='string'?d.profilePhoto:'';
+d.courses.forEach(c=>{
+ c.feedback=c.feedback||{rating:0,comment:''};
+ c.certificateId=c.certificateId||'';
+});
+d.levelAssessments=d.levelAssessments||{};
+d.customQuestions=d.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
+['Beginner','Intermediate','Advanced'].forEach(level=>{if(!Array.isArray(d.customQuestions[level]))d.customQuestions[level]=[];});
+
+function refreshUnlocks(){
+ const levels=['Beginner','Intermediate','Advanced'];
+ levels.forEach((level,levelIndex)=>{
+  const allowed=levelIndex===0 || !!(d.levelAssessments[levels[levelIndex-1]]&&d.levelAssessments[levels[levelIndex-1]].pass);
+  const items=d.lessons.map((lesson,index)=>({lesson,index})).filter(x=>x.lesson.level===level);
+  items.forEach((item,position)=>{
+   if(!allowed){item.lesson.open=false;return;}
+   if(position===0){item.lesson.open=true;return;}
+   const previous=items[position-1];
+   item.lesson.open=!!(previous.lesson.done&&d.scores[previous.index]&&d.scores[previous.index].pass);
+  });
+ });
+}
+function localDateKey(date=new Date()){
+ const y=date.getFullYear(),m=String(date.getMonth()+1).padStart(2,'0'),day=String(date.getDate()).padStart(2,'0');
+ return `${y}-${m}-${day}`;
+}
+function recordStudyActivity(){
+ d.activityDates=Array.isArray(d.activityDates)?d.activityDates:[];
+ const today=localDateKey();
+ if(!d.activityDates.includes(today))d.activityDates.push(today);
+ d.activityDates=[...new Set(d.activityDates)].sort().slice(-500);
+}
+function getStudyStreak(){
+ const days=new Set(d.activityDates||[]);
+ let cursor=new Date(); cursor.setHours(0,0,0,0);
+ if(!days.has(localDateKey(cursor)))cursor.setDate(cursor.getDate()-1);
+ let count=0;
+ while(days.has(localDateKey(cursor))){count++;cursor.setDate(cursor.getDate()-1);}
+ return count;
+}
+function saveCourseFeedback(){
+ const course=d.courses.find(c=>c.id===d.activeCourseId);
+ if(!course)return;
+ course.feedback={rating:Number(document.getElementById('courseRating').value)||0,comment:document.getElementById('courseFeedback').value.trim()};
+ save();
+ const status=document.getElementById('feedbackStatus'); if(status)status.textContent='Feedback saved.';
+}
+function loadProfilePhoto(){
+ const input=document.getElementById('profilePhoto');
+ if(!input)return;
+ input.onchange=()=>{
+  const file=input.files&&input.files[0]; if(!file)return;
+  if(!file.type.startsWith('image/')){alert('Please choose an image file.');input.value='';return;}
+  const reader=new FileReader();
+  reader.onload=()=>{
+   const img=new Image();
+   img.onload=()=>{
+    const canvas=document.createElement('canvas'),max=240,scale=Math.min(1,max/Math.max(img.width,img.height));
+    canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+    canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);
+    d.profilePhoto=canvas.toDataURL('image/jpeg',0.72);save();
+   };
+   img.onerror=()=>alert('That image could not be opened.');img.src=reader.result;
+  };
+  reader.readAsDataURL(file);
+ };
+}
+function save(){
+ refreshUnlocks();
+ const active=d.courses.find(c=>c.id===d.activeCourseId);
+ if(active){
+  active.lessons=d.lessons;
+  active.scores=d.scores;
+  active.levelAssessments=d.levelAssessments;
+  active.customQuestions=d.customQuestions;
+ }
+ try{localStorage.setItem(KEY,JSON.stringify(d));}catch(err){alert('My Learn could not save this change. Your browser storage may be full. Download a backup and try a smaller profile photo.');}
+ render();
+ if(currentUser){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>syncCloudData(false),1800);}
+}
+function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===id));document.getElementById('heading').textContent=({home:'Welcome to My Learn',courses:'Your learning library',time:'Plan your learning time',progress:'Your progress so far',settings:'Settings & backup'})[id];render()}document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+const qs=[['What is video clipping?',['Turning long videos into short videos','Taking photos','Recording music'],0],['Where do you arrange clips in an editor?',['Export panel','Timeline','Settings'],1],['What does trimming do?',['Adds music','Shortens the start or end','Changes colour'],1],['Where do you import source files in CapCut?',['Media / Import','Export','Settings'],0],['Where do you place footage to edit it?',['Desktop','Timeline','Trash'],1],['What should you do after importing?',['Delete source','Place it on timeline and preview','Close CapCut'],1],['What does splitting do?',['Divides a clip','Exports a file','Adds subtitles'],0],['What makes captions readable?',['Clear, legible text','Tiny font','Low contrast'],0],['What should be clear above music?',['Spoken voice','Random sound','Nothing'],0],['Which is widely used for social video?',['MP4','DOCX','TXT'],0],['What is a portfolio for?',['Showing work samples','Storing passwords','Editing files'],0]];
+
+function showCourseForm(){
+ document.getElementById('courseForm').classList.remove('hidden');
+ document.getElementById('courseTitle').focus();
+}
+
+function hideCourseForm(){
+ document.getElementById('courseForm').classList.add('hidden');
+ document.getElementById('newCourseForm').reset();
+}
+
+function safeText(value){
+ return String(value).replace(/[&<>"']/g,function(char){
+  return {
+   '&':'&amp;',
+   '<':'&lt;',
+   '>':'&gt;',
+   '"':'&quot;',
+   "'":'&#39;'
+  }[char];
+ });
+}
+
+function createCourse(event){
+ event.preventDefault();
+
+ const title=document.getElementById('courseTitle').value.trim();
+ const description=document.getElementById('courseDescription').value.trim();
+
+ if(!title){
+  alert('Please enter a course name.');
+  return;
+ }
+
+ const course={
+  id:'course-'+Date.now(),
+  title:title,
+  description:description,
+  lessons:[],
+  scores:{},
+  levelAssessments:{},
+  customQuestions:{Beginner:[],Intermediate:[],Advanced:[]}
+ };
+
+ d.courses.push(course);
+ d.activeCourseId=course.id;
+ d.lessons=course.lessons;
+ d.scores=course.scores;
+ d.levelAssessments=course.levelAssessments;
+ d.customQuestions=course.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
+
+ hideCourseForm();
+ save();
+
+ alert('Your new course has been created!');
+}
+
+function editCourse(id){
+ const course=d.courses.find(c=>c.id===id);
+
+ if(!course)return;
+
+ const newTitle=prompt('Enter the new course title:',course.title);
+
+ if(newTitle===null)return;
+
+ if(!newTitle.trim()){
+  alert('Course title cannot be empty.');
+  return;
+ }
+
+ const newDescription=prompt('Enter the new course description:',course.description||'');
+
+ if(newDescription===null)return;
+
+ course.title=newTitle.trim();
+ course.description=newDescription.trim();
+
+ save();
+
+ alert('Course updated successfully!');
+}
+
+function enrollInCourse(localCourseId){
+ const course=d.courses.find(c=>c.id===localCourseId);
+ if(!course)return;
+ const already=d.enrollments.find(e=>e.courseLocalId===localCourseId && e.access_status==='active');
+ if(already){alert('You are already enrolled in this course.');return;}
+ const isFree=course.is_free!==false && !(Number(course.price)>0);
+ if(!isFree){alert('This is a paid course. Access will remain locked until a payment is confirmed. Payment processing is not connected in this version.');return;}
+ d.enrollments.push({courseLocalId:localCourseId,enrollment_type:'free',payment_status:'not_required',access_status:'active',enrolled_at:new Date().toISOString()});
+ save();
+ syncCloudData(true);
+}
+
+function selectCourse(id){
+ const course=d.courses.find(c=>c.id===id);
+ if(!course)return;
+
+ d.activeCourseId=course.id;
+ d.lessons=course.lessons;
+ d.scores=course.scores||{};
+ d.levelAssessments=course.levelAssessments||{};
+ d.customQuestions=course.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
+
+ save();
+}
+
+function searchCourses(){
+ const searchText=document.getElementById('courseSearch').value.toLowerCase().trim();
+
+ const results=d.courses.filter(c=>
+  c.title.toLowerCase().includes(searchText)||
+  (c.description||'').toLowerCase().includes(searchText)
+ );
+
+ document.getElementById('courseSearchResults').innerHTML=
+  results.length?results.map(c=>`
+   <div class="row">
+    <div class="grow">
+     <b>${safeText(c.title)}</b>
+     <div class="muted">${safeText(c.description||'')}</div>
+     <div class="muted">${(c.lessons||[]).length} lessons</div>
+     <div class="muted">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled · Free access':'Free course · Not enrolled'}</div>
+    </div>
+    <button class="btn secondary" onclick="enrollInCourse('${c.id}')">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':'Enroll free'}</button>
+    <button class="btn ${c.id===d.activeCourseId?'':'secondary'}"
+     onclick="selectCourse('${c.id}')">
+     ${c.id===d.activeCourseId?'Selected':'Open Course'}
+    </button>
+    <button class="btn secondary"
+     onclick="deleteCourse('${c.id}')">
+     Delete
+    </button>
+    <button class="btn secondary"
+     onclick="editCourse('${c.id}')">
+     Edit
+    </button>
+   </div>
+  `).join(''):'<p class="muted">No matching courses found.</p>';
+}
+
+function deleteCourse(id){
+  const course=d.courses.find(c=>c.id===id);
+
+  if(!course)return;
+if(id==='video-clipping'){
+  alert('Video Clipping is a protected course and cannot be deleted.');
+  return;
+}
+  if(d.courses.length===1){
+    alert('You must keep at least one course.');
+    return;
+  }
+
+  const confirmDelete=confirm(
+    'Are you sure you want to delete "'+course.title+'"? All its lessons and scores will be deleted.'
+  );
+
+  if(!confirmDelete)return;
+
+  d.courses=d.courses.filter(c=>c.id!==id);
+
+  if(d.activeCourseId===id){
+    d.activeCourseId=d.courses[0].id;
+    d.lessons=d.courses[0].lessons;
+    d.scores=d.courses[0].scores||{};
+    d.levelAssessments=d.courses[0].levelAssessments||{};
+  }
+
+  save();
+
+  alert('Course deleted successfully!');
+}
+
+function showLessonForm(){
+ document.getElementById('lessonForm').classList.remove('hidden');
+ document.getElementById('lessonTitle').focus();
+}
+
+function hideLessonForm(){
+ document.getElementById('lessonForm').classList.add('hidden');
+ document.getElementById('newLessonForm').reset();
+}
+
+function createLesson(event){
+ event.preventDefault();
+
+ const title=document.getElementById('lessonTitle').value.trim();
+ const description=document.getElementById('lessonDescription').value.trim();
+ const level=document.getElementById('lessonLevel').value;
+ const category=document.getElementById('lessonCategory').value;
+ const resource=document.getElementById('lessonResource').value.trim();
+ const exercise=document.getElementById('lessonExercise').value.trim();
+ const video=document.getElementById('lessonVideo').value.trim();
+
+ if(!title){
+  alert('Please enter a lesson title.');
+  return;
+ }
+
+ const lesson={
+   t:title,
+   d:description,
+   level:level,
+   category:category,
+   resource:resource,
+  exercise:exercise,
+  video:video,
+  done:false,
+  open:d.lessons.length===0
+ };
+
+ d.lessons.push(lesson);
+ const levels=['Beginner','Intermediate','Advanced'];
+ const levelIndex=levels.indexOf(level);
+ levels.slice(levelIndex).forEach(item=>d.levelAssessments[item]=undefined);
+
+ hideLessonForm();
+ save();
+
+ alert('Your new lesson has been added!');
+}
+
+
+
+
+function editLesson(index){
+ const lesson=d.lessons[index];
+
+ if(!lesson)return;
+
+ const newTitle=prompt('Enter the new lesson title:',lesson.t);
+ if(newTitle===null)return;
+
+ const title=newTitle.trim();
+
+ if(!title){
+  alert('Lesson title cannot be empty.');
+  return;
+ }
+
+ const newDescription=prompt('Enter the new lesson description:',lesson.d||'');
+ if(newDescription===null)return;
+
+ const newResource=prompt('Enter the learning resource link:',lesson.resource||'');
+ if(newResource===null)return;
+
+ const newExercise=prompt('Enter the practical exercise:',lesson.exercise||'');
+ if(newExercise===null)return;
+
+ const newVideo=prompt('Enter the YouTube video link:',lesson.video||'');
+ if(newVideo===null)return;
+
+ const newLevel=prompt('Learning level: Beginner, Intermediate, or Advanced',lesson.level||'Beginner');
+ if(newLevel===null)return;
+ if(!['Beginner','Intermediate','Advanced'].includes(newLevel.trim())){
+  alert('Please enter Beginner, Intermediate, or Advanced.');
+  return;
+ }
+ const newCategory=prompt('Lesson category: General Lesson, Practical Exercise, or Assessment',lesson.category||'General Lesson');
+ if(newCategory===null)return;
+
+ lesson.t=title;
+ lesson.d=newDescription.trim();
+ lesson.resource=newResource.trim();
+ lesson.exercise=newExercise.trim();
+ lesson.video=newVideo.trim();
+ lesson.level=newLevel.trim();
+ lesson.category=newCategory.trim();
+
+ d.levelAssessments={};
+
+ save();
+
+ alert('Lesson updated successfully!');
+}
+
+function deleteLesson(index){
+ const lesson=d.lessons[index];
+
+ if(!lesson)return;
+
+ const confirmDelete=confirm(
+  'Are you sure you want to delete "'+lesson.t+'"?'
+ );
+
+ if(!confirmDelete)return;
+
+ const removedLevel=lesson.level||'Beginner';
+ d.lessons.splice(index,1);
+ const levelOrder=['Beginner','Intermediate','Advanced'];
+ levelOrder.slice(levelOrder.indexOf(removedLevel)).forEach(level=>d.levelAssessments[level]=undefined);
+
+ const updatedScores={};
+
+ Object.keys(d.scores).forEach(key=>{
+  const oldIndex=Number(key);
+
+  if(oldIndex<index){
+   updatedScores[key]=d.scores[key];
+  }else if(oldIndex>index){
+   updatedScores[oldIndex-1]=d.scores[key];
+  }
+ });
+
+ d.scores=updatedScores;
+
+ if(d.lessons.length>0){
+  d.lessons.forEach((item,i)=>{
+   item.open=i===0||item.done||d.lessons[i-1].done;
+  });
+ }
+
+ save();
+
+ alert('Lesson deleted successfully!');
+}
+
+
+function moveLesson(index,direction){
+ const target=index+direction;
+
+ if(target<0||target>=d.lessons.length)return;
+ if(d.lessons[index].level!==d.lessons[target].level){
+  alert('Lessons cannot be moved across learning levels. Move lessons only within the same level.');
+  return;
+ }
+ const moveLevel=d.lessons[index].level||'Beginner';
+ const moveLevels=['Beginner','Intermediate','Advanced'];
+ moveLevels.slice(moveLevels.indexOf(moveLevel)).forEach(level=>d.levelAssessments[level]=undefined);
+
+ // Swap the two lessons
+ [d.lessons[index],d.lessons[target]]=
+ [d.lessons[target],d.lessons[index]];
+
+ // Keep assessment scores attached to their lessons
+ const first=d.scores[index];
+ const second=d.scores[target];
+
+ if(second===undefined){
+  delete d.scores[index];
+ }else{
+  d.scores[index]=second;
+ }
+
+ if(first===undefined){
+  delete d.scores[target];
+ }else{
+  d.scores[target]=first;
+ }
+
+ save();
+}
+
+
+function getVideoEmbed(url){
+ try{
+  const parsed=new URL(url);
+  let videoId='';
+
+  if(parsed.hostname==='youtu.be'){
+   videoId=parsed.pathname.slice(1).split('/')[0];
+  }else if(
+   ['youtube.com','www.youtube.com','m.youtube.com','youtube-nocookie.com','www.youtube-nocookie.com'].includes(parsed.hostname)
+  ){
+   if(parsed.pathname==='/watch'){
+    videoId=parsed.searchParams.get('v')||'';
+   }else{
+    const match=parsed.pathname.match(/^\/(embed|shorts)\/([^/]+)/);
+    if(match)videoId=match[2];
+   }
+  }
+
+  if(!/^[A-Za-z0-9_-]{11}$/.test(videoId))return '';
+
+  return 'https://www.youtube-nocookie.com/embed/'+videoId;
+
+ }catch(error){
+  return '';
+ }
+}
+
+function markVideoWatched(index){
+ const lesson=d.lessons[index];
+ lesson.videoWatched=!lesson.videoWatched;
+ save();
+ render();
+}
+
+function markExerciseCompleted(index){
+ const lesson=d.lessons[index];
+ lesson.exerciseCompleted=!lesson.exerciseCompleted;
+ save();
+ render();
+}
+
+function render(){
+ d.levelAssessments=d.levelAssessments||{};
+ refreshUnlocks();
+ let n=d.lessons.filter(x=>x.done).length;
+ let p=d.lessons.length?Math.round(n/d.lessons.length*100):0;
+ let scores=Object.values(d.scores);
+ let passed=scores.filter(x=>x.pass).length+Object.values(d.levelAssessments||{}).filter(x=>x&&x.pass).length;
+ let best=scores.length?Math.max(...scores.map(x=>x.score)):null;
+
+ 
+document.getElementById('courseLibrary').innerHTML=`
+ <input
+  type="text"
+  id="courseSearch"
+  placeholder="Search your courses..."
+  oninput="searchCourses()"
+  style="width:100%;padding:12px;margin-bottom:15px;border:1px solid #ddd;border-radius:8px;"
+ >
+ <div id="courseSearchResults">
+  ${d.courses.map(c=>`
+   <div class="row">
+    <div class="grow">
+     <b>${safeText(c.title)}</b>
+     <div class="muted">${safeText(c.description||'')}</div>
+     <div class="muted">${(c.lessons||[]).length} lessons</div>
+     <div class="muted">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled · Free access':'Free course · Not enrolled'}</div>
+    </div>
+    <button class="btn secondary" onclick="enrollInCourse('${c.id}')">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':'Enroll free'}</button>
+    <button class="btn ${c.id===d.activeCourseId?'':'secondary'}"
+     onclick="selectCourse('${c.id}')">
+     ${c.id===d.activeCourseId?'Selected':'Open Course'}
+    </button>
+    <button class="btn secondary"
+     onclick="deleteCourse('${c.id}')">
+     Delete
+    </button>
+    <button class="btn secondary"
+     onclick="editCourse('${c.id}')">
+     Edit
+    </button>
+   </div>
+  `).join('')}
+ </div>
+`;
+
+ const active=d.courses.find(c=>c.id===d.activeCourseId);
+ document.getElementById('activeCourseTitle').textContent=active.title;
+document.getElementById('activeCourseDescription').textContent=active.description||'Your learning course';
+ const feedback=active.feedback||{rating:0,comment:''};
+ const ratingInput=document.getElementById('courseRating'),feedbackInput=document.getElementById('courseFeedback');
+ if(ratingInput)ratingInput.value=String(feedback.rating||0);
+ if(feedbackInput)feedbackInput.value=feedback.comment||'';
+ const profilePreview=document.getElementById('profilePreview');
+ if(profilePreview){profilePreview.src=d.profilePhoto||'';profilePreview.style.display=d.profilePhoto?'block':'none';}
+document.getElementById('courseCount').textContent=d.courses.length;
+document.getElementById('today').textContent=new Date().toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});document.getElementById('doneNum').textContent=n;document.getElementById('pctNum').textContent=p+'%';document.getElementById('sessNum').textContent=d.sessions.length;document.getElementById('bar').style.width=p+'%';document.getElementById('courseSummary').textContent=n+' of '+d.lessons.length+' lessons complete';document.getElementById('homeLessons').innerHTML=d.lessons.slice(0,5).map((l,i)=>`<div class="row"><div class="grow"><b>${i+1}. ${safeText(l.t)}</b><div class="muted">${safeText(l.d)}</div></div><span class="pill ${l.done?'done':l.open?'':'locked'}">${l.done?'Complete':l.open?'Available':'Locked'}</span></div>`).join('');let next=[...d.sessions].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];document.getElementById('nextSession').innerHTML=next?`<b>${next.title}</b><div class="muted">${next.date} at ${next.time} · ${next.duration} minutes</div>`:'No sessions planned yet.';document.getElementById('lessons').innerHTML=d.lessons.map((l,i)=>`<div class="row lesson ${l.open?'':'locked'}"><input type="checkbox" ${l.done?'checked':''} ${l.open?'':'disabled'} onchange="mark(${i},this.checked)"><div class="grow"><b>${i+1}. ${safeText(l.t)}</b><div class="muted">
+${safeText(l.d)}
+<div class="muted">🎓 Level: ${safeText(l.level||'Beginner')}</div>
+${l.category?`<div class="muted">📂 Category: ${safeText(l.category)}</div>`:''}
+${l.resource?`<div class="muted">📚 Resource: <a href="${safeText(l.resource)}" target="_blank" rel="noopener noreferrer">Open learning material</a></div>`:''}
+
+${l.video&&getVideoEmbed(l.video)?`
+ <div style="margin-top:12px">
+  <b>Lesson video</b>
+  <div style="position:relative;padding-bottom:56.25%;height:0;margin-top:8px">
+   <iframe
+    src="${getVideoEmbed(l.video)}"
+    title="Lesson video"
+    style="position:absolute;top:0;left:0;width:100%;height:100%;border:0;border-radius:12px"
+    allow="accelerometer;autoplay;clipboard-write;encrypted-media;gyroscope;picture-in-picture;web-share"
+    allowfullscreen>
+   </iframe>
+  </div>
+ </div>
+`:''}
+${(()=>{
+ const total=(l.video?1:0)+(l.exercise?1:0);
+ const completed=(l.video&&l.videoWatched?1:0)+(l.exercise&&l.exerciseCompleted?1:0);
+ return total?Math.round(completed/total*100):0;
+})()}
+<div class="muted">Overall lesson progress: ${(()=>{
+ const total=(l.video?1:0)+(l.exercise?1:0);
+ const completed=(l.video&&l.videoWatched?1:0)+(l.exercise&&l.exerciseCompleted?1:0);
+ return total?Math.round(completed/total*100):0;
+})()}%</div>
+<div style="background:#e5e7eb;height:8px;border-radius:10px;overflow:hidden;margin:6px 0 12px">
+ <div style="width:${(()=>{
+ const total=(l.video?1:0)+(l.exercise?1:0);
+ const completed=(l.video&&l.videoWatched?1:0)+(l.exercise&&l.exerciseCompleted?1:0);
+ return total?Math.round(completed/total*100):0;
+})()}%;height:100%;background:#7c3aed;border-radius:10px"></div>
+</div>
+${l.video?`<div class="muted">🎬 Video progress: <span id="videoStatus${i}">${l.videoWatched?'Watched':'Not watched'}</span></div>`:''}
+${l.exercise?`<div class="muted">📝 Exercise progress: <span id="exerciseStatus${i}">${l.exerciseCompleted?'Completed':'Not completed'}</span></div>`:''}
+${l.exercise?`<div class="notice">📝 Practical exercise: ${safeText(l.exercise)}</div>`:''}
+${l.video?`<button onclick="markVideoWatched(${i})">${l.videoWatched?'✓ Video Watched':'Mark Video as Watched'}</button>`:''}
+${l.exercise?`<button onclick="markExerciseCompleted(${i})">${l.exerciseCompleted?'✓ Exercise Completed':'Mark Exercise as Completed'}</button>`:''}
+</div></div><span class="pill
+ ${l.done?'done':l.open?'':'locked'}">${l.done?'Learned':l.open?'Open':'Locked'}</span><button class="btn secondary" onclick="editLesson(${i})">Edit</button>
+
+<button class="btn secondary" onclick="deleteLesson(${i})">Delete</button>
+<button class="btn secondary" onclick="moveLesson(${i},-1)" ${i===0?'disabled':''}>↑ Move Up</button>
+<button class="btn secondary" onclick="moveLesson(${i},1)" ${i===d.lessons.length-1?'disabled':''}>↓ Move Down</button>
+</div>`).join('');
+;document.getElementById('passLabel').textContent=d.pass+'%';quiz();levelQuiz();document.getElementById('sessions').innerHTML=d.sessions.length?[...d.sessions].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).map((s,i)=>`<div class="session"><b>${s.date}<small class="muted" style="display:block">${s.time}</small></b><div><b>${s.title}</b><div class="muted">${s.duration} minutes</div></div><button class="btn secondary" onclick="delSession('${s.id}')">Remove</button></div>`).join(''):'<div class="empty">No sessions yet.</div>';document.getElementById('pDone').textContent=n;document.getElementById('pPassed').textContent=passed;document.getElementById('pBest').textContent=best===null?'—':best+'%';document.getElementById('pPct').textContent=p+'%';document.getElementById('pBar').style.width=p+'%';document.getElementById('pMessage').textContent=`You have completed ${n} of ${d.lessons.length} lessons.`;
+ const streak=getStudyStreak();
+ document.getElementById('streakCount').textContent=streak+' day'+(streak===1?'':'s');
+ document.getElementById('activeDays').textContent=(d.activityDates||[]).length;
+ const achievements=[];
+ if(n>=1)achievements.push('🏅 First lesson completed');
+ if(n>=5)achievements.push('⭐ Five lessons completed');
+ if(n>=10)achievements.push('🌟 Ten lessons completed');
+ if(streak>=3)achievements.push('🔥 3-day study streak');
+ if(streak>=7)achievements.push('🏆 7-day study streak');
+ if(Object.values(d.levelAssessments||{}).filter(x=>x&&x.pass).length>=1)achievements.push('🎓 First level assessment passed');
+ if(['Beginner','Intermediate','Advanced'].every(level=>d.levelAssessments[level]&&d.levelAssessments[level].pass))achievements.push('👑 Course mastery');
+ document.getElementById('achievementList').innerHTML=achievements.length?achievements.map(x=>`<div class="pill" style="display:inline-block;margin:4px">${x}</div>`).join(''):'Complete lessons and study on consecutive days to earn your first achievements.';document.getElementById('name').value=d.name;document.getElementById('pass').value=d.pass;const levelBox=document.getElementById('levelAnalytics');const levels=['Beginner','Intermediate','Advanced'];levelBox.innerHTML=levels.map(level=>{const items=d.lessons.filter(l=>l.level===level);const done=items.filter(l=>l.done).length;const pct=items.length?Math.round(done/items.length*100):0;const assessment=d.levelAssessments[level];return `<div class="analytics-row"><b>${level}</b><div class="analytics-track"><span style="width:${pct}%"></span></div><span>${pct}%</span></div><div class="muted">${done}/${items.length} lessons · Final assessment: ${assessment&&assessment.pass?'Passed':assessment?'Attempted':'Not passed'}</div>`;}).join('');const allPassed=levels.every(level=>d.levelAssessments[level]&&d.levelAssessments[level].pass);document.getElementById('certificateArea').innerHTML=allPassed?`<div class="certificate"><div class="muted">COURSE COMPLETED</div><h2>Congratulations!</h2><p>You have passed all three learning levels in <b>${safeText(active.title)}</b>.</p><button class="btn" onclick="printCertificate()">Create / Print Certificate</button></div>`:'<div class="notice">Your certificate will become available after you pass the Beginner, Intermediate and Advanced final assessments.</div>';
+ const certInfo=document.getElementById('certificateIdInfo');
+ if(certInfo)certInfo.textContent=allPassed&&active.certificateId?'Certificate ID: '+active.certificateId:'A unique certificate ID will be created when you generate your certificate.';renderCustomQuestions();const reminder=document.getElementById('reminderStatus');if(reminder&&d.remindersEnabled)reminder.textContent='Browser reminders are enabled. Keep My Learn open to receive timetable reminders.';}
+
+function searchLessons(){
+ const searchText=document.getElementById('lessonSearch').value.toLowerCase().trim();
+ const selectedCategory=document.getElementById('lessonCategoryFilter').value;
+
+ const lessonRows=document.querySelectorAll('#lessons .row.lesson');
+
+ lessonRows.forEach((row,index)=>{
+  const matchesSearch=row.textContent.toLowerCase().includes(searchText);
+  const lesson=d.lessons[index];
+  const matchesCategory=selectedCategory==='All' || (lesson && lesson.category===selectedCategory);
+
+  row.style.display=matchesSearch && matchesCategory?'':'none';
+ });
+}
+
+function mark(i,v){
+ const lesson=d.lessons[i];
+ if(!lesson.open)return;
+ if(v){
+  lesson.done=true;
+  recordStudyActivity();
+ }else{
+  lesson.done=false;
+  delete d.scores[i];
+  const level=lesson.level||'Beginner';
+  d.levelAssessments[level]=undefined;
+  const levels=['Beginner','Intermediate','Advanced'];
+  const currentLevelIndex=levels.indexOf(level);
+  if(currentLevelIndex>=0){
+   levels.slice(currentLevelIndex+1).forEach(l=>d.levelAssessments[l]=undefined);
+  }
+  const sameLevel=d.lessons.map((x,k)=>({x,k})).filter(item=>item.x.level===level);
+  const position=sameLevel.findIndex(item=>item.k===i);
+  sameLevel.slice(position+1).forEach(item=>{
+   item.x.done=false;
+   delete d.scores[item.k];
+  });
+ }
+ save();
+}
+
+function quiz(){
+ const box=document.getElementById('quiz');
+ const levels=['Beginner','Intermediate','Advanced'];
+ const openLessonIndex=d.lessons.findIndex((lesson,index)=>
+  lesson.open&&lesson.done&&!(d.scores[index]&&d.scores[index].pass)
+ );
+ if(openLessonIndex<0){
+  const next=d.lessons.findIndex(lesson=>lesson.open&&!lesson.done);
+  box.innerHTML=next>=0
+   ?`<div class="notice">Study “${safeText(d.lessons[next].t)}”, mark it learned, then complete its lesson quiz here.</div>`
+   :'<div class="notice">Complete the available lessons and their quizzes to reach the level assessment.</div>';
+  return;
+ }
+ const i=openLessonIndex;
+ const lesson=d.lessons[i];
+ const questionSets={
+  Beginner:[0,1,2],
+  Intermediate:[3,4,5],
+  Advanced:[6,7,8,9,10]
+ };
+ const items=(questionSets[lesson.level]||[0,1,2]).slice(0,3).map(index=>qs[index]);
+ box.innerHTML=`<div class="notice">Lesson quiz: “${safeText(lesson.t)}”. You need ${d.pass}% to unlock the next lesson in this level.</div><form id="quizForm">${items.map((q,k)=>`<div class="quiz"><b>${k+1}. ${safeText(q[0])}</b>${q[1].map((a,j)=>`<label><input type="radio" name="q${k}" value="${j}" required> ${safeText(a)}</label>`).join('')}</div>`).join('')}<button class="btn">Submit answers</button></form><div id="result"></div>`;
+ document.getElementById('quizForm').onsubmit=e=>{
+  e.preventDefault();
+  const form=new FormData(e.target);
+  const answers=Object.fromEntries(items.map((q,k)=>['q'+k,Number(form.get('q'+k))]));
+  const score=Math.round(items.filter((q,k)=>answers['q'+k]===q[2]).length/items.length*100);
+  const pass=score>=d.pass;
+  d.scores[i]={score,pass,answers,totalQuestions:items.length};
+  if(pass)recordStudyActivity();
+  save();
+  alert(`Lesson quiz score: ${score}%. ${pass?'Passed! Your next available lesson or level assessment is now ready.':'Not passed. Review the lesson and try again.'}`);
+ };
+}
+
+function addCustomQuestion(event){
+ event.preventDefault();
+ const level=document.getElementById('customQuestionLevel').value;
+ const question=document.getElementById('customQuestionText').value.trim();
+ const options=[0,1,2].map(i=>document.getElementById('customOption'+i).value.trim());
+ const answer=Number(document.getElementById('customCorrect').value);
+ if(!question||options.some(x=>!x)){alert('Please complete the question and all three options.');return;}
+ d.customQuestions=d.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
+ d.customQuestions[level]=d.customQuestions[level]||[];
+ d.customQuestions[level].push({question,options,answer});
+ d.levelAssessments[level]=undefined;
+ ['Beginner','Intermediate','Advanced'].slice(['Beginner','Intermediate','Advanced'].indexOf(level)+1).forEach(x=>d.levelAssessments[x]=undefined);
+ document.getElementById('customQuestionForm').reset();
+ save();
+ alert('Your custom question has been saved.');
+}
+function deleteCustomQuestion(level,index){
+ if(!confirm('Delete this custom assessment question?'))return;
+ d.customQuestions[level].splice(index,1);
+ d.levelAssessments[level]=undefined;
+ save();
+}
+function renderCustomQuestions(){
+ const box=document.getElementById('customQuestionList');
+ if(!box)return;
+ const levels=['Beginner','Intermediate','Advanced'];
+ box.innerHTML=levels.map(level=>{
+  const questions=d.customQuestions?.[level]||[];
+  return `<div style="margin-top:14px"><b>${level} questions (${questions.length})</b>${questions.length?questions.map((q,i)=>`<div class="question-item"><div>${safeText(q.question)}</div><div class="muted">Correct answer: ${safeText(q.options[q.answer]||'')}</div><button type="button" class="btn secondary" onclick="deleteCustomQuestion('${level}',${i})">Delete</button></div>`).join(''):'<div class="muted">No custom questions added yet.</div>'}</div>`;
+ }).join('');
+}
+function enableReminders(){
+ if(!('Notification' in window)){document.getElementById('reminderStatus').textContent='This browser does not support notifications.';return;}
+ Notification.requestPermission().then(permission=>{
+  d.remindersEnabled=permission==='granted';
+  save();
+  document.getElementById('reminderStatus').textContent=permission==='granted'?'Browser reminders are enabled. Keep My Learn open to receive timetable reminders.':'Notifications were not enabled. You can change this in browser site settings.';
+ });
+}
+function checkStudyReminders(){
+ if(!d.remindersEnabled||!('Notification' in window)||Notification.permission!=='granted')return;
+ const now=new Date();
+ d.remindedSessions=d.remindedSessions||[];
+ d.sessions.forEach(session=>{
+  const key=session.id+'-'+session.date+'-'+session.time;
+  if(d.remindedSessions.includes(key))return;
+  const start=new Date(session.date+'T'+session.time);
+  if(Math.abs(now-start)<=60000){
+   new Notification('My Learn study reminder',{body:'Time to study: '+session.title});
+   d.remindedSessions.push(key);
+   localStorage.setItem(KEY,JSON.stringify(d));
+  }
+ });
+}
+function printCertificate(){
+ const levels=['Beginner','Intermediate','Advanced'];
+ const completed=levels.every(level=>d.levelAssessments[level]&&d.levelAssessments[level].pass);
+ if(!completed){alert('Complete all three level final assessments before creating your certificate.');return;}
+ const course=d.courses.find(c=>c.id===d.activeCourseId);
+ if(!course.certificateId){course.certificateId='ML-'+new Date().getFullYear()+'-'+Date.now().toString(36).toUpperCase();save();}
+ const certificateId=course.certificateId;
+ const learner=(d.name||'Learner').trim();
+ const win=window.open('','_blank');
+ if(!win){alert('Please allow pop-ups for My Learn so the certificate can open.');return;}
+ win.document.write(`<!doctype html><html><head><title>My Learn Certificate</title><style>body{font-family:Georgia,serif;background:#f5f2e8;padding:35px;color:#2e2850}.paper{background:white;border:10px double #a99753;padding:55px;text-align:center;max-width:900px;margin:auto}.small{letter-spacing:4px;color:#8a7840}.name{font-size:38px;border-bottom:1px solid #c8bd94;display:inline-block;padding:10px 35px}.course{font-size:28px;color:#5948b9}button{padding:12px 22px;margin:22px;border:0;background:#5948b9;color:white;border-radius:8px;cursor:pointer}@media print{button{display:none}body{background:white;padding:0}.paper{border:10px double #a99753}}</style></head><body><div class="paper"><div class="small">MY LEARN · CERTIFICATE OF COMPLETION</div><h1>Certificate of Achievement</h1><p>This certificate is proudly presented to</p><div class="name">${safeText(learner)}</div><p>for successfully completing all learning levels in</p><div class="course">${safeText(course.title)}</div><p>Beginner · Intermediate · Advanced</p><p>Completed on ${new Date().toLocaleDateString()}</p><p><b>Certificate ID: ${certificateId}</b></p><p>____________________________</p><p>My Learn Learning Platform</p></div><div style="text-align:center"><button onclick="window.print()">Print / Save as PDF</button></div></body></html>`);
+ win.document.close();
+}
+
+function levelQuiz(){
+ const box=document.getElementById('levelQuiz');
+ const levels=['Beginner','Intermediate','Advanced'];
+ const current=levels.find(level=>{
+  const items=d.lessons.map((lesson,index)=>({lesson,index})).filter(x=>x.lesson.level===level);
+  return items.length && items.every(item=>item.lesson.done&&d.scores[item.index]&&d.scores[item.index].pass)
+   &&!(d.levelAssessments[level]&&d.levelAssessments[level].pass);
+ });
+ if(!current){
+  const passedLevels=levels.filter(level=>d.levelAssessments[level]&&d.levelAssessments[level].pass);
+  if(passedLevels.length===3){
+   box.innerHTML='<div class="notice success">You have passed all three level assessments. This course is complete. Congratulations!</div>';
+   return;
+  }
+  const nextLevel=levels.find(level=>{
+   const items=d.lessons.filter(lesson=>lesson.level===level);
+   return items.length&&items.every(lesson=>lesson.done);
+  });
+  if(nextLevel&&d.levelAssessments[nextLevel]&&d.levelAssessments[nextLevel].pass){
+   box.innerHTML=`<div class="notice success">${nextLevel} final assessment passed. The next level is unlocked.</div>`;
+  }else{
+   const firstIncomplete=levels.find(level=>!d.levelAssessments[level]||!d.levelAssessments[level].pass);
+   const items=d.lessons.filter(lesson=>lesson.level===firstIncomplete);
+   if(!items.length){
+    box.innerHTML=`<div class="notice">Add lessons to the ${firstIncomplete||'Beginner'} level to begin its learning path.</div>`;
+   }else{
+    const completed=items.filter(lesson=>lesson.done).length;
+    box.innerHTML=`<div class="notice">Level pathway: ${firstIncomplete}. Complete all ${items.length} lessons in this level and pass each lesson quiz. ${completed} of ${items.length} lessons are marked learned.</div>`;
+   }
+  }
+  return;
+ }
+
+ const questionSets={
+  Beginner:[0,1,2,3,4],
+  Intermediate:[3,4,5,6,7],
+  Advanced:[6,7,8,9,10]
+ };
+ const custom=d.customQuestions&&d.customQuestions[current]||[];
+ const items=custom.length>=3?custom.map(q=>[q.question,q.options,q.answer]):questionSets[current].map(index=>qs[index]);
+ box.innerHTML=`<div class="notice">🎓 ${current} level final assessment. All lesson quizzes in this level have been passed. Answer all ${items.length} questions. You need ${d.pass}% to unlock the next level.</div><form id="levelQuizForm">${items.map((q,k)=>`<div class="quiz"><b>${k+1}. ${safeText(q[0])}</b>${q[1].map((a,j)=>`<label><input type="radio" name="lq${k}" value="${j}" required> ${safeText(a)}</label>`).join('')}</div>`).join('')}<button class="btn">Submit ${current} final assessment</button></form><div id="levelResult"></div>`;
+ document.getElementById('levelQuizForm').onsubmit=e=>{
+  e.preventDefault();
+  const form=new FormData(e.target);
+  const answers=Object.fromEntries(items.map((q,k)=>['q'+k,Number(form.get('lq'+k))]));
+  const score=Math.round(items.filter((q,k)=>answers['q'+k]===q[2]).length/items.length*100);
+  const pass=score>=d.pass;
+  d.levelAssessments[current]={score,pass,answers,totalQuestions:items.length};
+  if(pass)recordStudyActivity();
+  save();
+  alert(`Final assessment score: ${score}%. ${pass?(current==='Advanced'?'Congratulations! You completed all learning levels.':'Passed! The next learning level is now unlocked.'):'Not passed. Review this level and try again.'}`);
+ };
+}
+document.getElementById('sessionForm').onsubmit=e=>{e.preventDefault();d.sessions.push({id:Date.now().toString(),title:stitle.value,date:sdate.value,time:stime.value,duration:duration.value});e.target.reset();sdate.value=new Date().toISOString().slice(0,10);save()};function delSession(id){d.sessions=d.sessions.filter(x=>x.id!==id);save()}async function savePrefs(){
+ d.name=name.value.trim();d.pass=Math.min(100,Math.max(50,Number(pass.value)||80));save();
+ if(currentUser){const {error}=await supabaseClient.from('profiles').update({full_name:d.name}).eq('id',currentUser.id);if(error)alert('Preferences saved on this device, but profile sync failed: '+error.message);else alert('Preferences saved.');}
+ else alert('Preferences saved.');
+}function backup(){
+ const exportData=JSON.parse(JSON.stringify(d));
+ exportData.backupInfo={app:'My Learn',version:'1.4',createdAt:new Date().toISOString()};
+ let a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify(exportData,null,2)],{type:'application/json'}));
+ a.href=u;a.download='my-learn-v1-4-backup.json';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+ backupMsg.textContent='Backup downloaded. Keep this file somewhere safe.';
+}
+restore.onchange=e=>{
+ let f=e.target.files[0];if(!f)return;
+ let r=new FileReader();
+ r.onload=()=>{
+  try{
+   let x=JSON.parse(r.result);
+   if(!x||!Array.isArray(x.sessions)||(!Array.isArray(x.courses)&&!Array.isArray(x.lessons)))throw 0;
+   if(!confirm('Restore this backup? Your current My Learn data on this browser will be replaced. Download a backup of your current data first if you want to keep it.')){e.target.value='';return;}
+   if(!Array.isArray(x.courses)||!x.courses.length){
+    x.courses=[{id:'video-clipping',title:'Video Clipping',description:'',lessons:x.lessons||[],scores:x.scores||{},levelAssessments:x.levelAssessments||{},customQuestions:x.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]}}];
+    x.activeCourseId='video-clipping';
+   }
+   d=x;d.activityDates=Array.isArray(d.activityDates)?d.activityDates:[];d.profilePhoto=d.profilePhoto||'';
+   d.courses.forEach(c=>{c.feedback=c.feedback||{rating:0,comment:''};c.certificateId=c.certificateId||'';});
+   save();backupMsg.textContent='Backup restored successfully.';e.target.value='';
+  }catch{alert('This file is not a valid My Learn backup. Your current data has not been changed.');e.target.value='';}
+ };
+ r.readAsText(f);
+};function resetApp(){
+ if(confirm('Erase your saved My Learn data on this device?')){
+  localStorage.removeItem(KEY);
+  d=read();
+  save();
+ }
+}
+function setCloudStatus(message,isError=false){
+ const el=document.getElementById('cloudSyncStatus');
+ if(el){el.textContent='Cloud sync: '+message;el.style.color=isError?'#b42318':'';}
+}
+async function syncCloudData(showAlert=false){
+ if(!currentUser||cloudSyncRunning)return;
+ cloudSyncRunning=true;
+ setCloudStatus('syncing…');
+ let syncedCourses=0,syncedLessons=0,syncedProgress=0,syncedAssessments=0,syncedAttempts=0,syncedQuestions=0,syncedEnrollments=0;
+ try{
+  for(const course of d.courses){
+   let cloudCourseId=course._cloudId||null;
+   let cloudCourse=null;
+   if(cloudCourseId){
+    const result=await supabaseClient.from('courses').select('id').eq('id',cloudCourseId).maybeSingle();
+    if(result.error)throw new Error('Course lookup: '+result.error.message);
+    cloudCourse=result.data;
+   }
+   if(!cloudCourse){
+    const lookup=await supabaseClient.from('courses').select('id').eq('instructor_id',currentUser.id).eq('title',course.title).maybeSingle();
+    if(lookup.error)throw new Error('Course lookup: '+lookup.error.message);
+    cloudCourse=lookup.data;
+   }
+   const coursePayload={title:course.title,description:course.description||'',instructor_id:currentUser.id,updated_at:new Date().toISOString()};
+   if(cloudCourse){
+    const update=await supabaseClient.from('courses').update(coursePayload).eq('id',cloudCourse.id);
+    if(update.error)throw new Error('Course save: '+update.error.message);
+    cloudCourseId=cloudCourse.id;
+   }else{
+    const insert=await supabaseClient.from('courses').insert({...coursePayload,price:0,is_free:true,is_published:false}).select('id').single();
+    if(insert.error)throw new Error('Course creation: '+insert.error.message);
+    cloudCourseId=insert.data.id;
+   }
+   course._cloudId=cloudCourseId;
+   syncedCourses++;
+   // Sync only enrolments the learner explicitly created in My Learn.
+   const localEnrollment=d.enrollments.find(e=>e.courseLocalId===course.id);
+   if(localEnrollment){
+    const existingEnrollment=await supabaseClient.from('enrollments').select('id').eq('student_id',currentUser.id).eq('course_id',cloudCourseId).maybeSingle();
+    if(existingEnrollment.error)throw new Error('Enrollment lookup: '+existingEnrollment.error.message);
+    if(existingEnrollment.data){
+     localEnrollment._cloudId=existingEnrollment.data.id;
+    }else{
+     const allowedPaymentStatuses=['not_required','pending','paid','failed'];
+     const normalizedPaymentStatus=(localEnrollment.enrollment_type==='free'||(course.is_free!==false && !(Number(course.price)>0)))?'not_required':(allowedPaymentStatuses.includes(localEnrollment.payment_status)?localEnrollment.payment_status:'pending');
+     const enrollmentPayload={student_id:currentUser.id,course_id:cloudCourseId,enrollment_type:'free',payment_status:normalizedPaymentStatus,access_status:'active'};
+     const createdEnrollment=await supabaseClient.from('enrollments').insert(enrollmentPayload).select('id').single();
+     if(createdEnrollment.error)throw new Error('Enrollment creation: '+createdEnrollment.error.message);
+     localEnrollment._cloudId=createdEnrollment.data.id;
+    }
+    syncedEnrollments++;
+   }
+   for(let index=0;index<course.lessons.length;index++){
+    const lesson=course.lessons[index];
+    let cloudLessonId=lesson._cloudId||null;
+    let cloudLesson=null;
+    if(cloudLessonId){
+     const found=await supabaseClient.from('lessons').select('id').eq('id',cloudLessonId).eq('course_id',cloudCourseId).maybeSingle();
+     if(found.error)throw new Error('Lesson lookup: '+found.error.message);
+     cloudLesson=found.data;
+    }
+    if(!cloudLesson){
+     const found=await supabaseClient.from('lessons').select('id').eq('course_id',cloudCourseId).eq('title',lesson.t).maybeSingle();
+     if(found.error)throw new Error('Lesson lookup: '+found.error.message);
+     cloudLesson=found.data;
+    }
+    const lessonPayload={course_id:cloudCourseId,title:lesson.t,description:lesson.d||'',content:lesson.exercise||'',video_url:lesson.video||null,resource_url:lesson.resource||null,lesson_order:index+1,updated_at:new Date().toISOString()};
+    if(cloudLesson){
+     const update=await supabaseClient.from('lessons').update(lessonPayload).eq('id',cloudLesson.id);
+     if(update.error)throw new Error('Lesson save: '+update.error.message);
+     cloudLessonId=cloudLesson.id;
+    }else{
+     const insert=await supabaseClient.from('lessons').insert({...lessonPayload,is_published:false}).select('id').single();
+     if(insert.error)throw new Error('Lesson creation: '+insert.error.message);
+     cloudLessonId=insert.data.id;
+    }
+    lesson._cloudId=cloudLessonId;
+    syncedLessons++;
+    const score=(course.id===d.activeCourseId?d.scores:course.scores||{})[index]||null;
+    const progressPayload={student_id:currentUser.id,lesson_id:cloudLessonId,is_completed:!!lesson.done,video_progress:lesson.videoWatched?100:0,assessment_score:score&&Number.isFinite(Number(score.score))?Number(score.score):null,assessment_passed:!!(score&&score.pass),completed_at:lesson.done?new Date().toISOString():null,updated_at:new Date().toISOString()};
+    const prior=await supabaseClient.from('lesson_progress').select('id').eq('student_id',currentUser.id).eq('lesson_id',cloudLessonId).maybeSingle();
+    if(prior.error)throw new Error('Progress lookup: '+prior.error.message);
+    if(prior.data){
+     const update=await supabaseClient.from('lesson_progress').update(progressPayload).eq('id',prior.data.id);
+     if(update.error)throw new Error('Progress save: '+update.error.message);
+    }else{
+     const insert=await supabaseClient.from('lesson_progress').insert(progressPayload);
+     if(insert.error)throw new Error('Progress creation: '+insert.error.message);
+    }
+    syncedProgress++;
+   }
+   // Sync the assessment question bank (built-in lesson/final questions and custom final questions).
+   async function syncQuestionBank(title, lessonId, items, assessmentType){
+    const found=await supabaseClient.from('assessments').select('id').eq('course_id',cloudCourseId).eq('title',title).maybeSingle();
+    if(found.error)throw new Error('Question assessment lookup: '+found.error.message);
+    let assessmentId=found.data?.id||null;
+    if(!assessmentId){
+     const created=await supabaseClient.from('assessments').insert({course_id:cloudCourseId,lesson_id:lessonId||null,title,assessment_type:assessmentType,pass_mark:d.pass,total_questions:items.length,is_published:false}).select('id').single();
+     if(created.error)throw new Error('Question assessment creation: '+created.error.message);
+     assessmentId=created.data.id;
+    }
+    const existing=await supabaseClient.from('questions').select('id').eq('assessment_id',assessmentId).limit(1);
+    if(existing.error)throw new Error('Question lookup: '+existing.error.message);
+    if(existing.data&&existing.data.length)return;
+    if(!items.length)return;
+    const payload=items.map((q,index)=>({assessment_id:assessmentId,question_text:String(q[0]||''),options:q[1],correct_answer:String(q[2]),order_index:index+1}));
+    const saved=await supabaseClient.from('questions').insert(payload);
+    if(saved.error)throw new Error('Question save: '+saved.error.message);
+    syncedQuestions+=payload.length;
+   }
+   const lessonQuestionSets={Beginner:[0,1,2],Intermediate:[3,4,5],Advanced:[6,7,8,9,10]};
+   const finalQuestionSets={Beginner:[0,1,2,3,4],Intermediate:[3,4,5,6,7],Advanced:[6,7,8,9,10]};
+   for(let index=0;index<course.lessons.length;index++){
+    const lesson=course.lessons[index];
+    if(!lesson._cloudId)continue;
+    const items=(lessonQuestionSets[lesson.level]||[0,1,2]).slice(0,3).map(qIndex=>qs[qIndex]);
+    await syncQuestionBank(lesson.t+' — Lesson Quiz',lesson._cloudId,items,'lesson');
+   }
+   const customBank=course.id===d.activeCourseId?d.customQuestions:course.customQuestions||{};
+   for(const level of ['Beginner','Intermediate','Advanced']){
+    const custom=customBank&&customBank[level]||[];
+    const items=custom.length>=3?custom.map(q=>[q.question,q.options,q.answer]):(finalQuestionSets[level]||[]).map(qIndex=>qs[qIndex]);
+    await syncQuestionBank(level+' — Final Assessment',null,items,({Beginner:'beginner_final',Intermediate:'intermediate_final',Advanced:'advanced_final'})[level]);
+   }
+   // Save lesson-quiz and level-assessment attempts/results to Supabase.
+   async function saveAssessmentRecord(localRecord, title, lessonId, totalQuestions){
+    if(!localRecord || !Number.isFinite(Number(localRecord.score)))return;
+    const type=lessonId?'lesson':'final';
+    const lookup=await supabaseClient.from('assessments').select('id').eq('course_id',cloudCourseId).eq('title',title).maybeSingle();
+    if(lookup.error)throw new Error('Assessment lookup: '+lookup.error.message);
+    let assessmentId=localRecord._cloudAssessmentId||lookup.data?.id||null;
+    if(!assessmentId){
+     const created=await supabaseClient.from('assessments').insert({course_id:cloudCourseId,lesson_id:lessonId||null,title,assessment_type:type,pass_mark:d.pass,total_questions:totalQuestions,is_published:false}).select('id').single();
+     if(created.error)throw new Error('Assessment creation: '+created.error.message);
+     assessmentId=created.data.id;
+    }
+    localRecord._cloudAssessmentId=assessmentId;
+    if(!localRecord._cloudAttemptId){
+     const attempt=await supabaseClient.from('assessment_attempts').insert({id:crypto.randomUUID(),assessment_id:assessmentId,student_id:currentUser.id,score:Number(localRecord.score),passed:!!localRecord.pass,answers:localRecord.answers||{},started_at:new Date().toISOString(),submitted_at:new Date().toISOString()}).select('id').single();
+     if(attempt.error)throw new Error('Assessment attempt save: '+attempt.error.message);
+     localRecord._cloudAttemptId=attempt.data.id;
+     syncedAttempts++;
+    }
+    if(!localRecord._cloudResultId){
+     const result=await supabaseClient.from('assessment_results').insert({id:crypto.randomUUID(),student_id:currentUser.id,assessment_id:assessmentId,score:Number(localRecord.score),passed:!!localRecord.pass,total_questions:Number(localRecord.totalQuestions)||totalQuestions}).select('id').single();
+     if(result.error)throw new Error('Assessment result save: '+result.error.message);
+     localRecord._cloudResultId=result.data.id;
+    }
+    syncedAssessments++;
+   }
+   for(let index=0;index<course.lessons.length;index++){
+    const lesson=course.lessons[index];
+    const score=(course.id===d.activeCourseId?d.scores:course.scores||{})[index]||null;
+    if(score&&lesson._cloudId)await saveAssessmentRecord(score,lesson.t+' — Lesson Quiz',lesson._cloudId,Number(score.totalQuestions)||3);
+   }
+   const levelRecords=course.id===d.activeCourseId?d.levelAssessments:course.levelAssessments||{};
+   for(const level of ['Beginner','Intermediate','Advanced']){
+    const record=levelRecords[level];
+    if(record)await saveAssessmentRecord(record,level+' — Final Assessment',null,Number(record.totalQuestions)||5);
+   }
+  }
+  localStorage.setItem(KEY,JSON.stringify(d));
+  setCloudStatus(`${syncedCourses} courses · ${syncedLessons} lessons · ${syncedEnrollments} enrollments · ${syncedProgress} progress · ${syncedAssessments} assessments · ${syncedAttempts} attempts · ${syncedQuestions} questions saved`);
+  if(showAlert)alert('Cloud sync completed successfully. Your courses, lessons, free enrolments, lesson progress, assessment questions and assessment records have been sent to Supabase.');
+ }catch(error){
+  console.error('My Learn cloud sync failed:',error);
+  setCloudStatus('needs attention — '+(error.message||'unknown error'),true);
+  if(showAlert)alert('Cloud sync could not finish. Supabase reported: '+(error.message||'Unknown error')+'\n\nYour local My Learn data is still saved in this browser.');
+ }finally{cloudSyncRunning=false;}
+}
+
+initAuth();
+</script></body></html>
