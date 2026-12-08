@@ -35,8 +35,9 @@
    <div class="auth-actions"><button class="btn secondary" type="button" onclick="showAuthView('signup')">Create an account</button><button class="btn secondary" type="button" onclick="showAuthView('reset')">Forgot password?</button></div>
   </div>
   <div id="authSignupView" class="hidden">
-   <h1>Create your account</h1><p>Register as a My Learn student.</p>
+   <h1>Create your account</h1><p>Choose how you want to use My Learn.</p>
    <form id="signupForm">
+    <div class="field"><label>Account type</label><select id="signupRole" required><option value="student" selected>Student — learn and take courses</option><option value="instructor">Instructor — create and teach courses</option></select></div>
     <div class="field"><label>Full name</label><input id="signupName" autocomplete="name" maxlength="100" required></div>
     <div class="field"><label>Email address</label><input id="signupEmail" type="email" autocomplete="email" required></div>
     <div class="field"><label>Password (at least 8 characters)</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required></div>
@@ -271,7 +272,8 @@ async function initAuth(){
   const button=e.submitter;if(button)button.disabled=true;
   try{
    const fullName=signupName.value.trim();
-   const {data,error}=await supabaseClient.auth.signUp({email:signupEmail.value.trim(),password:signupPassword.value,options:{data:{full_name:fullName}}});
+   const accountType=document.getElementById('signupRole').value;
+   const {data,error}=await supabaseClient.auth.signUp({email:signupEmail.value.trim(),password:signupPassword.value,options:{data:{full_name:fullName,account_type:accountType}}});
    if(error)throw error;
    if(data.session){await activateUser(data.session);}
    else{showAuthView('login');showAuthMessage('Registration received. Check your email to confirm your account, then return here to sign in.','success');}
