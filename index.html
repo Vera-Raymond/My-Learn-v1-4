@@ -847,6 +847,9 @@ function editLesson(index){
  const newCategory=prompt('Lesson category: General Lesson, Practical Exercise, or Assessment',lesson.category||'General Lesson');
  if(newCategory===null)return;
 
+ const publishLesson=confirm('Publish this lesson so enrolled students can view it? Choose Cancel to keep it unpublished.');
+ lesson.is_published=publishLesson;
+
  lesson.t=title;
  lesson.d=newDescription.trim();
  lesson.resource=newResource.trim();
@@ -1402,13 +1405,13 @@ async function syncCloudData(showAlert=false){
      if(found.error)throw new Error('Lesson lookup: '+found.error.message);
      cloudLesson=found.data;
     }
-    const lessonPayload={course_id:cloudCourseId,title:lesson.t,description:lesson.d||'',content:lesson.exercise||'',video_url:lesson.video||null,resource_url:lesson.resource||null,lesson_order:index+1,updated_at:new Date().toISOString()};
+    const lessonPayload={course_id:cloudCourseId,title:lesson.t,description:lesson.d||'',content:lesson.exercise||'',video_url:lesson.video||null,resource_url:lesson.resource||null,lesson_order:index+1,is_published:lesson.is_published===true,updated_at:new Date().toISOString()};
     if(cloudLesson){
      const update=await supabaseClient.from('lessons').update(lessonPayload).eq('id',cloudLesson.id);
      if(update.error)throw new Error('Lesson save: '+update.error.message);
      cloudLessonId=cloudLesson.id;
     }else{
-     const insert=await supabaseClient.from('lessons').insert({...lessonPayload,is_published:false}).select('id').single();
+     const insert=await supabaseClient.from('lessons').insert(lessonPayload).select('id').single();
      if(insert.error)throw new Error('Lesson creation: '+insert.error.message);
      cloudLessonId=insert.data.id;
     }
