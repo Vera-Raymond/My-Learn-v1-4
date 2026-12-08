@@ -602,30 +602,102 @@ async function loadPublishedCourseCatalogue(){
  if(!box || !currentUser || currentRole!=="student")return;
  box.innerHTML='<div class="empty">Loading published courses…</div>';
  try{
-  const {data,error}=await supabaseClient.from('courses')
-   .select('id,title,description,price,is_free,instructor_id')
-   .eq('is_published',true)
-   .order('title',{ascending:true});
-  if(error)throw error;
-  const courses=data||[];
+  const [{data:coursesData,error:courseError},{data:enrollmentsData,error:enrollmentError}]=await Promise.all([
+   supabaseClient.from('courses')
+    .select('id,title,description,price,is_free,instructor_id')
+    .eq('is_published',true)
+    .order('title',{ascending:true}),
+   supabaseClient.from('enrollments')
+    .select('id,course_id,access_status,enrollment_type,payment_status')
+    .eq('student_id',currentUser.id)
+  ]);
+  if(courseError)throw courseError;
+  if(enrollmentError)throw enrollmentError;
+  const courses=coursesData||[];
+  const enrollments=new Map((enrollmentsData||[]).map(item=>[item.course_id,item]));
   if(!courses.length){
    box.innerHTML='<div class="empty">No published courses are available yet. Please check again later.</div>';
    return;
   }
   box.innerHTML=courses.map(course=>{
    const free=course.is_free===true || Number(course.price)<=0;
+   const enrollment=enrollments.get(course.id);
+   const enrolled=!!enrollment && enrollment.access_status==='active';
+   const courseId=safeText(course.id);
+   const action=enrolled
+    ? '<span class="muted">Enrolled</span>'
+    : free
+     ? '<button class="btn" type="button" onclick="enrollInPublishedCourse(\''+courseId+'\',this)">Enroll Free</button>'
+     : '<span class="muted">Purchase option coming soon</span>';
    return `<div class="row">
     <div class="grow">
      <b>${safeText(course.title||'Untitled course')}</b>
      <div class="muted">${safeText(course.description||'')}</div>
      <div class="muted">${free?'Free course':'Paid course · NGN '+Number(course.price).toLocaleString('en-NG')}</div>
     </div>
-    <button class="btn secondary" type="button" onclick="viewPublishedCourse('${course.id}')">View lessons</button>
+    <div>${action}<button class="btn secondary" type="button" onclick="viewPublishedCourse('${courseId}')">View lessons</button></div>
    </div>`;
   }).join('');
  }catch(error){
   console.error('Published course catalogue:',error);
   box.innerHTML='<div class="notice">Could not load published courses: '+safeText(error.message||'Please try again.')+'</div><button class="btn secondary" type="button" onclick="loadPublishedCourseCatalogue()">Try again</button>';
+ }
+}
+
+async function enrollInPublishedCourse(courseId,button){
+ if(!currentUser || currentRole!=="student"){
+  alert('Please sign in with a student account to enrol.');
+  return;
+ }
+ if(button)button.disabled=true;
+ try{
+  const {data:course,error:courseError}=await supabaseClient.from('courses')
+   .select('id,is_free,price,is_published')
+   .eq('id',courseId)
+   .single();
+  if(courseError)throw courseError;
+  const free=course.is_free===true || Number(course.price)<=0;
+  if(course.is_published!==true || !free){
+   alert('This course is no longer available for free enrolment. Please refresh the catalogue.');
+   await loadPublishedCourseCatalogue();
+   return;
+  }
+  const {data:existing,error:existingError}=await supabaseClient.from('enrollments')
+   .select('id,access_status')
+   .eq('student_id',currentUser.id)
+   .eq('course_id',courseId)
+   .maybeSingle();
+  if(existingError)throw existingError;
+  if(existing){
+   if(existing.access_status==='active'){
+    alert('You are already enrolled in this course.');
+   }else{
+    alert('An enrolment record already exists but is not active. Please contact the instructor for help.');
+   }
+   await loadPublishedCourseCatalogue();
+   return;
+  }
+  const {error:insertError}=await supabaseClient.from('enrollments').insert({
+   student_id:currentUser.id,
+   course_id:courseId,
+   enrollment_type:'free',
+   payment_status:'not_required',
+   access_status:'active'
+  });
+  if(insertError){
+   if(insertError.code==='23505'){
+    alert('Your enrolment already exists. Refreshing your course list.');
+    await loadPublishedCourseCatalogue();
+    return;
+   }
+   throw insertError;
+  }
+  alert('You are now enrolled in this course.');
+  await loadPublishedCourseCatalogue();
+ }catch(error){
+  console.error('Free course enrolment:',error);
+  alert('Could not complete enrolment: '+(error.message||'Please try again.'));
+  if(button)button.disabled=false;
  }
 }
 
