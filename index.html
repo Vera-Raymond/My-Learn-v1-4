@@ -69,6 +69,12 @@
  <div id="courseLibrary"></div>
 </div>
 
+<div class="card" id="publishedCourseCard" style="margin-top:15px">
+ <h3>Discover Published Courses</h3>
+ <p class="muted">Courses published by instructors will appear here.</p>
+ <div id="publishedCourseCatalogue"><div class="empty">Loading published courses…</div></div>
+</div>
+
 <div class="card hidden" id="courseForm" style="margin-top:15px">
  <h3>Create a New Course</h3>
  <form id="newCourseForm" onsubmit="createCourse(event)">
@@ -259,6 +265,7 @@ async function activateUser(session){
  setAuthScreen(false);
  startAuthenticatedApp();
  await syncCloudData(false);
+ if(currentRole==="student") await loadPublishedCourseCatalogue();
 }
 async function initAuth(){
  document.getElementById('loginForm').addEventListener('submit',async e=>{
@@ -584,6 +591,38 @@ function editCourse(id){
  save();
 
  alert('Course updated. Pricing and publishing status will sync to Supabase.');
+}
+
+async function loadPublishedCourseCatalogue(){
+ const box=document.getElementById('publishedCourseCatalogue');
+ if(!box || !currentUser || currentRole!=="student")return;
+ box.innerHTML='<div class="empty">Loading published courses…</div>';
+ try{
+  const {data,error}=await supabaseClient.from('courses')
+   .select('id,title,description,price,is_free,instructor_id')
+   .eq('is_published',true)
+   .order('title',{ascending:true});
+  if(error)throw error;
+  const courses=data||[];
+  if(!courses.length){
+   box.innerHTML='<div class="empty">No published courses are available yet. Please check again later.</div>';
+   return;
+  }
+  box.innerHTML=courses.map(course=>{
+   const free=course.is_free===true || Number(course.price)<=0;
+   return `<div class="row">
+    <div class="grow">
+     <b>${safeText(course.title||'Untitled course')}</b>
+     <div class="muted">${safeText(course.description||'')}</div>
+     <div class="muted">${free?'Free course':'Paid course · NGN '+Number(course.price).toLocaleString('en-NG')}</div>
+    </div>
+    <span class="pill">Published</span>
+   </div>`;
+  }).join('');
+ }catch(error){
+  console.error('Published course catalogue:',error);
+  box.innerHTML='<div class="notice">Could not load published courses: '+safeText(error.message||'Please try again.')+'</div><button class="btn secondary" type="button" onclick="loadPublishedCourseCatalogue()">Try again</button>';
+ }
 }
 
 function enrollInCourse(localCourseId){
