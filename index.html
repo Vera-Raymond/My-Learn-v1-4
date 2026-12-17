@@ -232,6 +232,7 @@ function startAuthenticatedApp(){
  sdate.value=new Date().toISOString().slice(0,10);
  loadProfilePhoto();
  if('serviceWorker' in navigator && location.protocol!=='file:') addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+ bindCourseLibraryActions();
  render();checkStudyReminders();reminderTimer=setInterval(checkStudyReminders,30000);
 }
 async function activateUser(session){
@@ -615,6 +616,23 @@ function selectCourse(id){
  save();
 }
 
+function bindCourseLibraryActions(){
+ const library=document.getElementById('courseLibrary');
+ if(!library||library.dataset.actionsBound==='yes')return;
+ library.dataset.actionsBound='yes';
+ library.addEventListener('click',function(event){
+  const button=event.target.closest('button[data-course-action]');
+  if(!button||!library.contains(button))return;
+  const id=button.dataset.courseId;
+  const action=button.dataset.courseAction;
+  if(!id)return;
+  if(action==='enroll')enrollInCourse(id);
+  else if(action==='select')selectCourse(id);
+  else if(action==='delete')deleteCourse(id);
+  else if(action==='edit')editCourse(id);
+ });
+}
+
 function searchCourses(){
  const searchText=document.getElementById('courseSearch').value.toLowerCase().trim();
 
@@ -632,17 +650,14 @@ function searchCourses(){
      <div class="muted">${(c.lessons||[]).length} lessons</div>
      <div class="muted">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':((c.is_free===false||Number(c.price)>0)?'Paid course · ₦'+Number(c.price).toLocaleString('en-NG'):'Free course · Not enrolled')}</div>
     </div>
-    <button class="btn secondary" onclick="enrollInCourse('${c.id}')">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':((c.is_free===false||Number(c.price)>0)?'Paid course':'Enroll free')}</button>
-    <button class="btn ${c.id===d.activeCourseId?'':'secondary'}"
-     onclick="selectCourse('${c.id}')">
+    <button type="button" class="btn secondary" data-course-action="enroll" data-course-id="${safeText(c.id)}">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':((c.is_free===false||Number(c.price)>0)?'Paid course':'Enroll free')}</button>
+    <button type="button" class="btn ${c.id===d.activeCourseId?'':'secondary'}" data-course-action="select" data-course-id="${safeText(c.id)}">
      ${c.id===d.activeCourseId?'Selected':'Open Course'}
     </button>
-    <button class="btn secondary"
-     onclick="deleteCourse('${c.id}')">
+    <button type="button" class="btn secondary" data-course-action="delete" data-course-id="${safeText(c.id)}">
      Delete
     </button>
-    <button class="btn secondary"
-     onclick="editCourse('${c.id}')">
+    <button type="button" class="btn secondary" data-course-action="edit" data-course-id="${safeText(c.id)}">
      Edit
     </button>
    </div>
@@ -931,17 +946,14 @@ document.getElementById('courseLibrary').innerHTML=`
      <div class="muted">${(c.lessons||[]).length} lessons</div>
      <div class="muted">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled · Free access':'Free course · Not enrolled'}</div>
     </div>
-    <button class="btn secondary" onclick="enrollInCourse('${c.id}')">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':'Enroll free'}</button>
-    <button class="btn ${c.id===d.activeCourseId?'':'secondary'}"
-     onclick="selectCourse('${c.id}')">
+    <button type="button" class="btn secondary" data-course-action="enroll" data-course-id="${safeText(c.id)}">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':'Enroll free'}</button>
+    <button type="button" class="btn ${c.id===d.activeCourseId?'':'secondary'}" data-course-action="select" data-course-id="${safeText(c.id)}">
      ${c.id===d.activeCourseId?'Selected':'Open Course'}
     </button>
-    <button class="btn secondary"
-     onclick="deleteCourse('${c.id}')">
+    <button type="button" class="btn secondary" data-course-action="delete" data-course-id="${safeText(c.id)}">
      Delete
     </button>
-    <button class="btn secondary"
-     onclick="editCourse('${c.id}')">
+    <button type="button" class="btn secondary" data-course-action="edit" data-course-id="${safeText(c.id)}">
      Edit
     </button>
    </div>
