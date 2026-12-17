@@ -80,6 +80,10 @@
    <label>Course description</label>
    <input id="courseDescription" maxlength="200" placeholder="What will you learn?">
   </div>
+  <div class="formgrid">
+   <div class="field"><label>Course access</label><select id="courseType"><option value="free">Free</option><option value="paid">Paid</option></select></div>
+   <div class="field"><label>Price (₦)</label><input id="coursePrice" type="number" min="1" step="1" placeholder="e.g. 1000"></div>
+  </div>
   <button class="btn">Create Course</button>
   <button class="btn secondary" type="button" onclick="hideCourseForm()">Cancel</button>
  </form>
@@ -407,6 +411,8 @@ d.profilePhoto=typeof d.profilePhoto==='string'?d.profilePhoto:'';
 d.courses.forEach(c=>{
  c.feedback=c.feedback||{rating:0,comment:''};
  c.certificateId=c.certificateId||'';
+ c.is_free = c.is_free !== false && !(Number(c.price)>0);
+ c.price = c.is_free ? 0 : Math.max(0, Number(c.price)||0);
 });
 d.levelAssessments=d.levelAssessments||{};
 d.customQuestions=d.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
@@ -514,6 +520,9 @@ function createCourse(event){
 
  const title=document.getElementById('courseTitle').value.trim();
  const description=document.getElementById('courseDescription').value.trim();
+ const isFree=document.getElementById('courseType').value==='free';
+ const price=isFree?0:Number(document.getElementById('coursePrice').value);
+ if(!isFree&&(!Number.isFinite(price)||price<=0)){alert('Enter a valid price greater than ₦0 for a paid course.');return;}
 
  if(!title){
   alert('Please enter a course name.');
@@ -524,6 +533,8 @@ function createCourse(event){
   id:'course-'+Date.now(),
   title:title,
   description:description,
+  is_free:isFree,
+  price:price,
   lessons:[],
   scores:{},
   levelAssessments:{},
@@ -558,15 +569,25 @@ function editCourse(id){
  }
 
  const newDescription=prompt('Enter the new course description:',course.description||'');
-
  if(newDescription===null)return;
-
+ const currentType=(course.is_free===false||Number(course.price)>0)?'paid':'free';
+ const newType=prompt('Course access: enter FREE or PAID:',currentType);
+ if(newType===null)return;
+ const normalizedType=newType.trim().toLowerCase();
+ if(!['free','paid'].includes(normalizedType)){alert('Enter either FREE or PAID.');return;}
+ let newPrice=0;
+ if(normalizedType==='paid'){
+  const priceInput=prompt('Enter the course price in Nigerian Naira (₦):',String(Number(course.price)||1000));
+  if(priceInput===null)return;
+  newPrice=Number(priceInput);
+  if(!Number.isFinite(newPrice)||newPrice<=0){alert('Enter a valid price greater than ₦0.');return;}
+ }
  course.title=newTitle.trim();
  course.description=newDescription.trim();
-
+ course.is_free=normalizedType==='free';
+ course.price=newPrice;
  save();
-
- alert('Course updated successfully!');
+ alert('Course details and pricing saved. Cloud sync will update Supabase automatically.');
 }
 
 function enrollInCourse(localCourseId){
@@ -609,9 +630,9 @@ function searchCourses(){
      <b>${safeText(c.title)}</b>
      <div class="muted">${safeText(c.description||'')}</div>
      <div class="muted">${(c.lessons||[]).length} lessons</div>
-     <div class="muted">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled · Free access':'Free course · Not enrolled'}</div>
+     <div class="muted">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':((c.is_free===false||Number(c.price)>0)?'Paid course · ₦'+Number(c.price).toLocaleString('en-NG'):'Free course · Not enrolled')}</div>
     </div>
-    <button class="btn secondary" onclick="enrollInCourse('${c.id}')">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':'Enroll free'}</button>
+    <button class="btn secondary" onclick="enrollInCourse('${c.id}')">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':((c.is_free===false||Number(c.price)>0)?'Paid course':'Enroll free')}</button>
     <button class="btn ${c.id===d.activeCourseId?'':'secondary'}"
      onclick="selectCourse('${c.id}')">
      ${c.id===d.activeCourseId?'Selected':'Open Course'}
@@ -1259,13 +1280,14 @@ async function syncCloudData(showAlert=false){
     if(lookup.error)throw new Error('Course lookup: '+lookup.error.message);
     cloudCourse=lookup.data;
    }
-   const coursePayload={title:course.title,description:course.description||'',instructor_id:currentUser.id,updated_at:new Date().toISOString()};
+   const isFree=course.is_free!==false && !(Number(course.price)>0);
+ const coursePayload={title:course.title,description:course.description||'',instructor_id:currentUser.id,price:isFree?0:Number(course.price),is_free:isFree,updated_at:new Date().toISOString()};
    if(cloudCourse){
     const update=await supabaseClient.from('courses').update(coursePayload).eq('id',cloudCourse.id);
     if(update.error)throw new Error('Course save: '+update.error.message);
     cloudCourseId=cloudCourse.id;
    }else{
-    const insert=await supabaseClient.from('courses').insert({...coursePayload,price:0,is_free:true,is_published:false}).select('id').single();
+    const insert=await supabaseClient.from('courses').insert({...coursePayload,is_published:false}).select('id').single();
     if(insert.error)throw new Error('Course creation: '+insert.error.message);
     cloudCourseId=insert.data.id;
    }
