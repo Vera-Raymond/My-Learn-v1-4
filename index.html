@@ -267,7 +267,10 @@ async function activateUser(session){
  setAuthScreen(false);
  startAuthenticatedApp();
  await syncCloudData(false);
- if(currentRole==='student')await handlePaystackReturn();
+ if(currentRole==='student'){
+  try{await loadStudentCatalog();render();await handlePaystackReturn();}
+  catch(error){setCloudStatus('catalogue needs attention — '+(error.message||'unknown error'),true);console.error(error);}
+ }
 }
 async function initAuth(){
  document.getElementById('loginForm').addEventListener('submit',async e=>{
@@ -972,12 +975,12 @@ document.getElementById('courseLibrary').innerHTML=`
 `;
 }
 
- const active=d.courses.find(c=>c.id===d.activeCourseId);
+ const active=d.courses.find(c=>c.id===d.activeCourseId)||null;
  const activeTitle=document.getElementById('activeCourseTitle');
  const activeDescription=document.getElementById('activeCourseDescription');
  if(active){activeTitle.textContent=active.title;activeDescription.textContent=active.description||'Your learning course';}
  else{activeTitle.textContent=currentRole==='student'?'Choose an enrolled course':'No course selected';activeDescription.textContent=currentRole==='student'?'Enrol in a published course to begin learning.':'';}
- const feedback=active.feedback||{rating:0,comment:''};
+ const feedback=active? (active.feedback||{rating:0,comment:''}):{rating:0,comment:''};
  const ratingInput=document.getElementById('courseRating'),feedbackInput=document.getElementById('courseFeedback');
  if(ratingInput)ratingInput.value=String(feedback.rating||0);
  if(feedbackInput)feedbackInput.value=feedback.comment||'';
@@ -1299,7 +1302,7 @@ async function loadStudentCatalog(){
  if(ids.length){
   const lessonsResult=await supabaseClient.from('lessons')
    .select('id,course_id,title,description,content,video_url,resource_url,lesson_order,is_published')
-   .in('course_id',ids).eq('is_published',true).order('lesson_order');
+   .in('course_id',ids).order('lesson_order');
   if(lessonsResult.error)throw new Error('Published lessons: '+lessonsResult.error.message);
   lessonRows=lessonsResult.data||[];
  }
