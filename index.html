@@ -197,7 +197,7 @@
  <div class="field" style="flex:1;min-width:180px"><label>Profile photo</label><input id="profilePhoto" type="file" accept="image/*"><small class="muted">A small compressed copy is saved on this device.</small></div>
 </div>
 <div class="field"><label>Your name</label><input id="name" placeholder="Your name"></div>
-<div class="field"><label>Assessment pass mark (%)</label><input id="pass" type="number" min="50" max="100"></div><button class="btn" onclick="savePrefs()">Save preferences</button></div><div class="card"><h3>Backup your progress</h3><p class="muted">Your information is saved in this browser. Download a backup to transfer it to another device.</p><button class="btn" onclick="backup()">Download backup</button><div class="field"><label>Restore a backup file</label><input type="file" id="restore" accept="application/json"></div><button class="btn secondary" onclick="resetApp()">Reset app data</button><p class="muted" id="backupMsg"></p></div></div><div class="card" style="margin-top:15px"><h3>Study reminders</h3><p class="muted">Allow notifications so My Learn can remind you about a timetable session while this app is open in your browser.</p><button class="btn" onclick="enableReminders()">Enable browser reminders</button><p class="muted" id="reminderStatus">Reminder permission has not been requested.</p></div><div class="card" style="margin-top:15px"><h3>About version 1.4</h3><p class="muted">Adds learner profiles, course feedback, study streaks and achievements, certificate IDs, mobile refinements and safer backup handling, alongside V1.2 features. Student accounts use Supabase authentication. Student accounts use Supabase. Courses, lessons, explicitly created free enrolments, lesson completion/quiz progress, assessment questions, assessment attempts and assessment results synchronise to Supabase when you use Sync now. Paid-course payment processing is not connected yet. Timetables, certificates, reviews, custom assessment content and other personal settings remain stored in this browser in this build. Use Sync now to retry a cloud sync.</p></div></section><div class="foot">MY LEARN · VERSION 1.4</div></main></div>
+<div class="field"><label>Assessment pass mark (%)</label><input id="pass" type="number" min="50" max="100"></div><button class="btn" onclick="savePrefs()">Save preferences</button></div><div class="card"><h3>Backup your progress</h3><p class="muted">Your information is saved in this browser. Download a backup to transfer it to another device.</p><button class="btn" onclick="backup()">Download backup</button><div class="field"><label>Restore a backup file</label><input type="file" id="restore" accept="application/json"></div><button class="btn secondary" onclick="resetApp()">Reset app data</button><p class="muted" id="backupMsg"></p></div></div><div class="card" style="margin-top:15px"><h3>Study reminders</h3><p class="muted">Allow notifications so My Learn can remind you about a timetable session while this app is open in your browser.</p><button class="btn" onclick="enableReminders()">Enable browser reminders</button><p class="muted" id="reminderStatus">Reminder permission has not been requested.</p></div><div class="card" style="margin-top:15px"><h3>About version 1.4</h3><p class="muted">Adds learner profiles, course feedback, study streaks and achievements, certificate IDs, mobile refinements and safer backup handling, alongside V1.2 features. Student accounts use Supabase authentication. Student accounts use Supabase. Courses, lessons, explicitly created free enrolments, lesson completion/quiz progress, assessment questions, assessment attempts and assessment results synchronise to Supabase when you use Sync now. Paid courses use Paystack checkout; access is activated only after server-side payment verification. Timetables, certificates, reviews, custom assessment content and other personal settings remain stored in this browser in this build. Use Sync now to retry a cloud sync.</p></div></section><div class="foot">MY LEARN · VERSION 1.4</div></main></div>
 <script>
 const SUPABASE_URL = "https://vyyjgrdfrkiafxpddlar.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Wnptds4Nm69Gkm-idTD4qA_oMLKDw7_";
@@ -208,6 +208,9 @@ let appStarted = false;
 let reminderTimer = null;
 let cloudSyncTimer = null;
 let cloudSyncRunning = false;
+let studentCatalog = [];
+let studentCloudEnrollments = [];
+let handlingPaystackReturn = false;
 
 function showAuthMessage(message, type='error'){
  const box=document.getElementById('authMessage');
@@ -264,6 +267,7 @@ async function activateUser(session){
  setAuthScreen(false);
  startAuthenticatedApp();
  await syncCloudData(false);
+ if(currentRole==='student')await handlePaystackReturn();
 }
 async function initAuth(){
  document.getElementById('loginForm').addEventListener('submit',async e=>{
@@ -626,7 +630,10 @@ function bindCourseLibraryActions(){
   const id=button.dataset.courseId;
   const action=button.dataset.courseAction;
   if(!id)return;
-  if(action==='enroll')enrollInCourse(id);
+  if(action==='student-enroll')enrollStudentFree(id);
+  else if(action==='student-pay')startStudentPayment(id);
+  else if(action==='student-open')openStudentCourse(id);
+  else if(action==='enroll')enrollInCourse(id);
   else if(action==='select')selectCourse(id);
   else if(action==='delete')deleteCourse(id);
   else if(action==='edit')editCourse(id);
@@ -929,6 +936,9 @@ function render(){
  let best=scores.length?Math.max(...scores.map(x=>x.score)):null;
 
  
+if(currentRole==='student'){
+ renderStudentCatalog();
+}else{
 document.getElementById('courseLibrary').innerHTML=`
  <input
   type="text"
@@ -960,10 +970,13 @@ document.getElementById('courseLibrary').innerHTML=`
   `).join('')}
  </div>
 `;
+}
 
  const active=d.courses.find(c=>c.id===d.activeCourseId);
- document.getElementById('activeCourseTitle').textContent=active.title;
-document.getElementById('activeCourseDescription').textContent=active.description||'Your learning course';
+ const activeTitle=document.getElementById('activeCourseTitle');
+ const activeDescription=document.getElementById('activeCourseDescription');
+ if(active){activeTitle.textContent=active.title;activeDescription.textContent=active.description||'Your learning course';}
+ else{activeTitle.textContent=currentRole==='student'?'Choose an enrolled course':'No course selected';activeDescription.textContent=currentRole==='student'?'Enrol in a published course to begin learning.':'';}
  const feedback=active.feedback||{rating:0,comment:''};
  const ratingInput=document.getElementById('courseRating'),feedbackInput=document.getElementById('courseFeedback');
  if(ratingInput)ratingInput.value=String(feedback.rating||0);
@@ -1269,6 +1282,128 @@ restore.onchange=e=>{
   save();
  }
 }
+async function loadStudentCatalog(){
+ if(currentRole!=='student'||!currentUser)return;
+ const coursesResult=await supabaseClient.from('courses')
+  .select('id,title,description,price,is_free,is_published')
+  .eq('is_published',true).order('title');
+ if(coursesResult.error)throw new Error('Published course catalogue: '+coursesResult.error.message);
+ const courseRows=coursesResult.data||[];
+ const ids=courseRows.map(c=>c.id);
+ const enrollmentResult=await supabaseClient.from('enrollments')
+  .select('id,course_id,enrollment_type,payment_status,access_status,enrolled_at')
+  .eq('student_id',currentUser.id);
+ if(enrollmentResult.error)throw new Error('Your enrolments: '+enrollmentResult.error.message);
+ studentCloudEnrollments=enrollmentResult.data||[];
+ let lessonRows=[];
+ if(ids.length){
+  const lessonsResult=await supabaseClient.from('lessons')
+   .select('id,course_id,title,description,content,video_url,resource_url,lesson_order,is_published')
+   .in('course_id',ids).eq('is_published',true).order('lesson_order');
+  if(lessonsResult.error)throw new Error('Published lessons: '+lessonsResult.error.message);
+  lessonRows=lessonsResult.data||[];
+ }
+ studentCatalog=courseRows.map(course=>({
+  ...course,
+  lessons:lessonRows.filter(l=>l.course_id===course.id).map(l=>({
+   t:l.title,d:l.description||'',exercise:l.content||'',video:l.video_url||'',resource:l.resource_url||'',
+   level:'Beginner',category:'General Lesson',done:false,open:true,_cloudId:l.id
+  }))
+ }));
+ const enrolledIds=new Set(studentCloudEnrollments.filter(e=>e.access_status==='active'&&
+  (e.payment_status==='not_required'||e.payment_status==='paid')).map(e=>e.course_id));
+ d.courses=studentCatalog.filter(c=>enrolledIds.has(c.id)).map(c=>({
+  id:c.id,_cloudId:c.id,title:c.title,description:c.description||'',price:Number(c.price)||0,
+  is_free:c.is_free===true,lessons:c.lessons,scores:{},levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]}
+ }));
+ if(!d.courses.some(c=>c.id===d.activeCourseId)&&d.courses.length){
+  d.activeCourseId=d.courses[0].id;
+  d.lessons=d.courses[0].lessons;
+  d.scores={};
+  d.levelAssessments={};
+  d.customQuestions={Beginner:[],Intermediate:[],Advanced:[]};
+ }
+ if(!d.courses.length){
+  d.activeCourseId='';
+  d.lessons=[];
+  d.scores={};
+  d.levelAssessments={};
+ }
+}
+function studentHasAccess(courseId){
+ return studentCloudEnrollments.some(e=>e.course_id===courseId&&e.access_status==='active'&&
+  (e.payment_status==='not_required'||e.payment_status==='paid'));
+}
+function renderStudentCatalog(){
+ const library=document.getElementById('courseLibrary');
+ if(!library)return;
+ const activeId=d.activeCourseId;
+ library.innerHTML=studentCatalog.length?studentCatalog.map(c=>{
+  const enrolled=studentHasAccess(c.id);
+  const paid=c.is_free!==true&&Number(c.price)>0;
+  const price=paid?'₦'+Number(c.price).toLocaleString('en-NG'):'Free';
+  return `<div class="row">
+   <div class="grow"><b>${safeText(c.title)}</b>
+    <div class="muted">${safeText(c.description||'')}</div>
+    <div class="muted">${c.lessons.length} published lessons · ${price}</div>
+    <div class="muted">${enrolled?'Enrolled · Access active':paid?'Payment required':'Free course · Not enrolled'}</div>
+   </div>
+   ${enrolled?`<button type="button" class="btn" data-course-action="student-open" data-course-id="${safeText(c.id)}">${activeId===c.id?'Selected':'Open course'}</button>`:
+    paid?`<button type="button" class="btn" data-course-action="student-pay" data-course-id="${safeText(c.id)}">Pay ${price}</button>`:
+    `<button type="button" class="btn" data-course-action="student-enroll" data-course-id="${safeText(c.id)}">Enroll free</button>`}
+  </div>`;
+ }).join(''):'<p class="muted">There are no published courses available yet.</p>';
+}
+async function openStudentCourse(courseId){
+ const course=d.courses.find(c=>c.id===courseId);
+ if(!course||!studentHasAccess(courseId)){alert('Enrolment is required before opening this course.');return;}
+ d.activeCourseId=course.id;d.lessons=course.lessons;d.scores=course.scores||{};
+ d.levelAssessments=course.levelAssessments||{};d.customQuestions=course.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
+ save();render();
+}
+async function enrollStudentFree(courseId){
+ const course=studentCatalog.find(c=>c.id===courseId);
+ if(!course||course.is_free!==true||Number(course.price)>0){alert('This course is not free.');return;}
+ const prior=studentCloudEnrollments.find(e=>e.course_id===courseId);
+ if(prior&&prior.access_status==='active'){alert('You are already enrolled.');return;}
+ const {data,error}=await supabaseClient.from('enrollments').upsert({
+  student_id:currentUser.id,course_id:courseId,enrollment_type:'free',
+  payment_status:'not_required',access_status:'active'
+ },{onConflict:'student_id,course_id'}).select('id,course_id,enrollment_type,payment_status,access_status,enrolled_at').single();
+ if(error){alert('Free enrolment failed: '+error.message);return;}
+ studentCloudEnrollments=studentCloudEnrollments.filter(e=>e.course_id!==courseId);
+ studentCloudEnrollments.push(data);
+ await loadStudentCatalog();await openStudentCourse(courseId);
+ renderStudentCatalog();
+}
+async function startStudentPayment(courseId){
+ const course=studentCatalog.find(c=>c.id===courseId);
+ if(!course||course.is_free===true||Number(course.price)<=0){alert('This course is not a paid course.');return;}
+ const callbackUrl=location.origin+location.pathname+'?payment=success';
+ const {data,error}=await supabaseClient.functions.invoke('Paystack_payment',{
+  body:{action:'initialize',course_id:courseId,callback_url:callbackUrl}
+ });
+ if(error){alert('Could not start payment: '+(error.message||'Please try again.'));return;}
+ if(!data||!data.authorization_url){alert(data?.error||'Paystack did not return a payment link.');return;}
+ location.href=data.authorization_url;
+}
+async function handlePaystackReturn(){
+ if(handlingPaystackReturn||!currentUser||currentRole!=='student')return;
+ const params=new URLSearchParams(location.search);
+ const reference=params.get('reference')||params.get('trxref');
+ if(!reference)return;
+ handlingPaystackReturn=true;
+ try{
+  const {data,error}=await supabaseClient.functions.invoke('Paystack_payment',{body:{action:'verify',reference}});
+  if(error)throw new Error(error.message||'Payment verification request failed.');
+  if(!data?.success)throw new Error(data?.error||'Payment could not be verified.');
+  alert(data.message||'Payment verified. Your course access is now active.');
+  history.replaceState({},document.title,location.pathname);
+  await loadStudentCatalog();render();
+ }catch(error){alert('Payment verification: '+(error.message||'Please contact support if you were charged.'));}
+ finally{handlingPaystackReturn=false;}
+}
+
 function setCloudStatus(message,isError=false){
  const el=document.getElementById('cloudSyncStatus');
  if(el){el.textContent='Cloud sync: '+message;el.style.color=isError?'#b42318':'';}
@@ -1277,6 +1412,12 @@ async function syncCloudData(showAlert=false){
  if(!currentUser||cloudSyncRunning)return;
  cloudSyncRunning=true;
  setCloudStatus('syncing…');
+ if(currentRole==='student'){
+  try{await loadStudentCatalog();render();setCloudStatus(studentCatalog.length+' published courses · '+studentCloudEnrollments.length+' enrolments loaded');}
+  catch(error){setCloudStatus('catalogue needs attention — '+(error.message||'unknown error'),true);if(showAlert)alert(error.message||'Could not load published courses.');}
+  finally{cloudSyncRunning=false;}
+  return;
+ }
  let syncedCourses=0,syncedLessons=0,syncedProgress=0,syncedAssessments=0,syncedAttempts=0,syncedQuestions=0,syncedEnrollments=0;
  try{
   for(const course of d.courses){
