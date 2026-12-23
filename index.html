@@ -975,10 +975,10 @@ document.getElementById('courseLibrary').innerHTML=`
 `;
 }
 
- const active=d.courses.find(c=>c.id===d.activeCourseId)||null;
+ const active=d.courses.find(c=>c.id===d.activeCourseId)||{id:null,title:'',description:'',feedback:{},certificateId:''};
  const activeTitle=document.getElementById('activeCourseTitle');
  const activeDescription=document.getElementById('activeCourseDescription');
- if(active){activeTitle.textContent=active.title;activeDescription.textContent=active.description||'Your learning course';}
+ if(active.id){activeTitle.textContent=active.title;activeDescription.textContent=active.description||'Your learning course';}
  else{activeTitle.textContent=currentRole==='student'?'Choose an enrolled course':'No course selected';activeDescription.textContent=currentRole==='student'?'Enrol in a published course to begin learning.':'';}
  const feedback=active? (active.feedback||{rating:0,comment:''}):{rating:0,comment:''};
  const ratingInput=document.getElementById('courseRating'),feedbackInput=document.getElementById('courseFeedback');
