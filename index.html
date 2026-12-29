@@ -1354,6 +1354,13 @@ async function loadStudentCatalog(){
   d.scores={};
   d.levelAssessments={};
  }
+ const activeStudentCourse=d.courses.find(c=>c.id===d.activeCourseId);
+ if(activeStudentCourse){
+  d.lessons=activeStudentCourse.lessons;
+  d.scores=activeStudentCourse.scores||{};
+  d.levelAssessments=activeStudentCourse.levelAssessments||{};
+  d.customQuestions=activeStudentCourse.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
+ }
 }
 function studentHasAccess(courseId){
  return studentCloudEnrollments.some(e=>e.course_id===courseId&&e.access_status==='active'&&
