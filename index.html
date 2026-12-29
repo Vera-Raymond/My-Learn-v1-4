@@ -1306,18 +1306,40 @@ async function loadStudentCatalog(){
   if(lessonsResult.error)throw new Error('Published lessons: '+lessonsResult.error.message);
   lessonRows=lessonsResult.data||[];
  }
- studentCatalog=courseRows.map(course=>({
-  ...course,
-  lessons:lessonRows.filter(l=>l.course_id===course.id).map(l=>({
-   t:l.title,d:l.description||'',exercise:l.content||'',video:l.video_url||'',resource:l.resource_url||'',
-   level:'Beginner',category:'General Lesson',done:false,open:true,_cloudId:l.id
-  }))
- }));
+ const lessonIds=lessonRows.map(l=>l.id);
+ let progressRows=[];
+ if(lessonIds.length){
+  const progressResult=await supabaseClient.from('lesson_progress')
+   .select('lesson_id,is_completed,video_progress,assessment_score,assessment_passed,completed_at')
+   .eq('student_id',currentUser.id).in('lesson_id',lessonIds);
+  if(progressResult.error)throw new Error('Your lesson progress: '+progressResult.error.message);
+  progressRows=progressResult.data||[];
+ }
+ const progressByLesson=new Map(progressRows.map(p=>[p.lesson_id,p]));
+ studentCatalog=courseRows.map(course=>{
+  const lessons=lessonRows.filter(l=>l.course_id===course.id).map(l=>{
+   const progress=progressByLesson.get(l.id);
+   return {
+    t:l.title,d:l.description||'',exercise:l.content||'',video:l.video_url||'',resource:l.resource_url||'',
+    level:'Beginner',category:'General Lesson',done:!!progress?.is_completed,
+    videoWatched:Number(progress?.video_progress)>=100,exerciseCompleted:false,
+    open:true,_cloudId:l.id
+   };
+  });
+  const scores={};
+  lessons.forEach((lesson,index)=>{
+   const progress=progressByLesson.get(lesson._cloudId);
+   if(progress&&progress.assessment_score!==null&&progress.assessment_score!==undefined){
+    scores[index]={score:Number(progress.assessment_score),pass:!!progress.assessment_passed,totalQuestions:3,answers:{}};
+   }
+  });
+  return {...course,lessons,scores};
+ });
  const enrolledIds=new Set(studentCloudEnrollments.filter(e=>e.access_status==='active'&&
   (e.payment_status==='not_required'||e.payment_status==='paid')).map(e=>e.course_id));
  d.courses=studentCatalog.filter(c=>enrolledIds.has(c.id)).map(c=>({
   id:c.id,_cloudId:c.id,title:c.title,description:c.description||'',price:Number(c.price)||0,
-  is_free:c.is_free===true,lessons:c.lessons,scores:{},levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]}
+  is_free:c.is_free===true,lessons:c.lessons,scores:c.scores||{},levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]}
  }));
  if(!d.courses.some(c=>c.id===d.activeCourseId)&&d.courses.length){
   d.activeCourseId=d.courses[0].id;
@@ -1411,13 +1433,47 @@ function setCloudStatus(message,isError=false){
  const el=document.getElementById('cloudSyncStatus');
  if(el){el.textContent='Cloud sync: '+message;el.style.color=isError?'#b42318':'';}
 }
+async function saveStudentProgress(){
+ if(!currentUser||currentRole!=='student'||!Array.isArray(d.lessons))return 0;
+ let saved=0;
+ for(const lesson of d.lessons){
+  if(!lesson._cloudId)continue;
+  const courseScore=d.scores[d.lessons.indexOf(lesson)]||null;
+  const payload={
+   student_id:currentUser.id,lesson_id:lesson._cloudId,
+   is_completed:!!lesson.done,video_progress:lesson.videoWatched?100:0,
+   assessment_score:courseScore&&Number.isFinite(Number(courseScore.score))?Number(courseScore.score):null,
+   assessment_passed:!!(courseScore&&courseScore.pass),
+   completed_at:lesson.done?(lesson._cloudCompletedAt||new Date().toISOString()):null,
+   updated_at:new Date().toISOString()
+  };
+  const prior=await supabaseClient.from('lesson_progress').select('id,completed_at').eq('student_id',currentUser.id).eq('lesson_id',lesson._cloudId).maybeSingle();
+  if(prior.error)throw new Error('Progress lookup: '+prior.error.message);
+  if(prior.data){
+   if(lesson.done&&prior.data.completed_at)payload.completed_at=prior.data.completed_at;
+   const update=await supabaseClient.from('lesson_progress').update(payload).eq('id',prior.data.id);
+   if(update.error)throw new Error('Progress save: '+update.error.message);
+  }else{
+   const insert=await supabaseClient.from('lesson_progress').insert(payload);
+   if(insert.error)throw new Error('Progress creation: '+insert.error.message);
+  }
+  saved++;
+ }
+ return saved;
+}
 async function syncCloudData(showAlert=false){
  if(!currentUser||cloudSyncRunning)return;
  cloudSyncRunning=true;
  setCloudStatus('syncing…');
  if(currentRole==='student'){
-  try{await loadStudentCatalog();render();setCloudStatus(studentCatalog.length+' published courses · '+studentCloudEnrollments.length+' enrolments loaded');}
-  catch(error){setCloudStatus('catalogue needs attention — '+(error.message||'unknown error'),true);if(showAlert)alert(error.message||'Could not load published courses.');}
+  try{
+   const savedProgress=await saveStudentProgress();
+   await loadStudentCatalog();
+   render();
+   setCloudStatus(studentCatalog.length+' published courses · '+studentCloudEnrollments.length+' enrolments · '+savedProgress+' lesson progress records saved');
+   if(showAlert)alert('Cloud sync completed. Your lesson progress has been saved.');
+  }
+  catch(error){setCloudStatus('student sync needs attention — '+(error.message||'unknown error'),true);if(showAlert)alert(error.message||'Could not sync your learning progress.');}
   finally{cloudSyncRunning=false;}
   return;
  }
