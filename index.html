@@ -1383,7 +1383,7 @@ async function startStudentPayment(courseId){
  const course=studentCatalog.find(c=>c.id===courseId);
  if(!course||course.is_free===true||Number(course.price)<=0){alert('This course is not a paid course.');return;}
  const callbackUrl=location.origin+location.pathname+'?payment=success';
- const {data,error}=await supabaseClient.functions.invoke('Paystack_payment',{
+ const {data,error}=await supabaseClient.functions.invoke('paystack-payment',{
   body:{action:'initialize',course_id:courseId,callback_url:callbackUrl}
  });
  if(error){alert('Could not start payment: '+(error.message||'Please try again.'));return;}
@@ -1397,7 +1397,7 @@ async function handlePaystackReturn(){
  if(!reference)return;
  handlingPaystackReturn=true;
  try{
-  const {data,error}=await supabaseClient.functions.invoke('Paystack_payment',{body:{action:'verify',reference}});
+  const {data,error}=await supabaseClient.functions.invoke('paystack-payment',{body:{action:'verify',reference}});
   if(error)throw new Error(error.message||'Payment verification request failed.');
   if(!data?.success)throw new Error(data?.error||'Payment could not be verified.');
   alert(data.message||'Payment verified. Your course access is now active.');
