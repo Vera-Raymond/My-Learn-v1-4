@@ -284,15 +284,31 @@ async function activateUser(session){
  }
 }
 async function initAuth(){
- document.getElementById('loginForm').addEventListener('submit',async e=>{
-  e.preventDefault();clearAuthMessage();
-  const button=e.submitter; if(button)button.disabled=true;
+ const loginForm=document.getElementById('loginForm');
+ loginForm.addEventListener('submit',async e=>{
+  e.preventDefault();
+  const button=loginForm.querySelector('button[type="submit"]');
+  const email=document.getElementById('loginEmail').value.trim();
+  const password=document.getElementById('loginPassword').value;
+  if(!email || !password){showAuthMessage('Please enter your email address and password.');return;}
+  clearAuthMessage();
+  if(button){button.disabled=true;button.textContent='Signing in…';}
+  showAuthMessage('Connecting securely to My Learn…','success');
   try{
-   const {data,error}=await supabaseClient.auth.signInWithPassword({email:loginEmail.value.trim(),password:loginPassword.value});
+   const result=await Promise.race([
+    supabaseClient.auth.signInWithPassword({email,password}),
+    new Promise((_,reject)=>setTimeout(()=>reject(new Error('The sign-in request is taking too long. Check your internet connection and try again.')),20000))
+   ]);
+   const {data,error}=result;
    if(error)throw error;
-   if(data.session)await activateUser(data.session);
-  }catch(err){showAuthMessage(err.message||'Sign in failed. Please try again.');}
-  finally{if(button)button.disabled=false;}
+   if(data && data.session){showAuthMessage('Sign-in successful. Opening your dashboard…','success');await activateUser(data.session);}
+   else{showAuthMessage('Sign-in did not return a session. Please check your email confirmation and try again.');}
+  }catch(err){
+   console.error('My Learn sign-in failed:',err);
+   showAuthMessage(err.message||'Sign in failed. Please try again.');
+  }finally{
+   if(button){button.disabled=false;button.textContent='Sign in';}
+  }
  });
  document.getElementById('signupForm').addEventListener('submit',async e=>{
   e.preventDefault();clearAuthMessage();
