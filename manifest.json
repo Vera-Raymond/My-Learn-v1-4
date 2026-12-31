@@ -1,0 +1,11 @@
+{
+  "name": "My Learn",
+  "short_name": "My Learn",
+  "description": "Learn practical digital skills step by step.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#17152e",
+  "theme_color": "#17152e"
+}
