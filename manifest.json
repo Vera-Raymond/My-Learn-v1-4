@@ -1,4 +1,5 @@
 {
+  "id": "./",
   "name": "My Learn",
   "short_name": "My Learn",
   "description": "Learn practical digital skills step by step.",
@@ -7,5 +8,19 @@
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#17152e",
-  "theme_color": "#17152e"
+  "theme_color": "#17152e",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
