@@ -51,7 +51,7 @@ Deno.serve(async (req: Request) => {
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
   const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
   const openAiKey = Deno.env.get("OPENAI_API_KEY");
-  const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-6.3-astra";
+  const model = Deno.env.get("OPENAI_MODEL") ?? "gpt-4.1";
   if (!supabaseUrl || !supabaseAnonKey) return json({ error: "The My Learn sign-in service is not configured." }, 503);
   if (!openAiKey) return json({ error: "My Learn AI is not connected yet. The administrator must configure its secure AI key." }, 503);
 
