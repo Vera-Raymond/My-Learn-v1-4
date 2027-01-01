@@ -1,4 +1,4 @@
-const CACHE_NAME = 'my-learn-v1-4-shell-v3';
+const CACHE_NAME = 'my-learn-v1-4-shell-v4';
 const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {
