@@ -22,6 +22,13 @@
 .auth-success{color:#176b4b;background:#eaf8f0;padding:10px;border-radius:8px;margin-top:12px;font-size:13px}
 .app.auth-locked{display:none!important}.account-strip{display:flex;gap:10px;align-items:center;justify-content:flex-end;flex-wrap:wrap}
 @media(max-width:480px){.auth-card{padding:21px}}
+ 
+:root{--ml-font-scale:1}
+body{font-size:calc(16px * var(--ml-font-scale))}
+body.ml-high-contrast{--text:#111!important;--muted:#333!important;background:#fff!important;color:#111!important}
+body.ml-high-contrast .card,body.ml-high-contrast .row,body.ml-high-contrast .view{border-color:#333!important}
+body.ml-high-contrast .muted{color:#333!important}
+body.ml-reduce-motion *,body.ml-reduce-motion *::before,body.ml-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 </style></head><body>
 <section id="authScreen" class="auth-screen">
  <div class="auth-card">
@@ -242,7 +249,7 @@
  <div class="field" style="flex:1;min-width:180px"><label>Profile photo</label><input id="profilePhoto" type="file" accept="image/*"><small class="muted">A small compressed copy is saved on this device.</small></div>
 </div>
 <div class="field"><label>Your name</label><input id="name" placeholder="Your name"></div>
-<div class="field"><label>Assessment pass mark (%)</label><input id="pass" type="number" min="50" max="100"></div><button class="btn" onclick="savePrefs()">Save preferences</button></div><div class="card"><h3>Backup your progress</h3><p class="muted">Your information is saved in this browser. Download a backup to transfer it to another device.</p><button class="btn" onclick="backup()">Download backup</button><div class="field"><label>Restore a backup file</label><input type="file" id="restore" accept="application/json"></div><button class="btn secondary" onclick="resetApp()">Reset app data</button><p class="muted" id="backupMsg"></p></div></div><div class="card" style="margin-top:15px"><h3>Study reminders</h3><p class="muted">Allow notifications so My Learn can remind you about a timetable session while this app is open in your browser.</p><button class="btn" onclick="enableReminders()">Enable browser reminders</button><p class="muted" id="reminderStatus">Reminder permission has not been requested.</p></div><div class="card" style="margin-top:15px"><h3>About version 1.4</h3><p class="muted">Adds learner profiles, course feedback, study streaks and achievements, certificate IDs, mobile refinements and safer backup handling, alongside V1.2 features. Student accounts use Supabase authentication. Student accounts use Supabase. Courses, lessons, explicitly created free enrolments, lesson completion/quiz progress, assessment questions, assessment attempts and assessment results synchronise to Supabase when you use Sync now. Paid courses use Paystack checkout; access is activated only after server-side payment verification. Timetables, certificates, reviews, custom assessment content and other personal settings remain stored in this browser in this build. Use Sync now to retry a cloud sync.</p></div></section><div class="foot">MY LEARN · VERSION 1.4</div></main></div>
+<div class="field"><label>Assessment pass mark (%)</label><input id="pass" type="number" min="50" max="100"></div><button class="btn" onclick="savePrefs()">Save preferences</button></div><div class="card"><h3>Backup your progress</h3><p class="muted">Your information is saved in this browser. Download a backup to transfer it to another device.</p><button class="btn" onclick="backup()">Download backup</button><div class="field"><label>Restore a backup file</label><input type="file" id="restore" accept="application/json"></div><button class="btn secondary" onclick="resetApp()">Reset app data</button><p class="muted" id="backupMsg"></p></div></div><div class="card" style="margin-top:15px"><h3>Global language & accessibility</h3><p class="muted">Choose the language you want My Learn AI to use. This preference guides AI replies and generated learning materials; it does not yet translate every fixed app label.</p><div class="formgrid"><div class="field"><label for="preferredLanguage">AI response language</label><select id="preferredLanguage"><option value="English">English</option><option value="Hausa">Hausa</option><option value="Yoruba">Yoruba</option><option value="Igbo">Igbo</option><option value="French">French</option><option value="Arabic">Arabic</option><option value="Spanish">Spanish</option><option value="Portuguese">Portuguese</option><option value="Swahili">Swahili</option><option value="Hindi">Hindi</option><option value="Chinese (Simplified)">Chinese (Simplified)</option></select></div><div class="field"><label for="accessibilityTextSize">Text size</label><select id="accessibilityTextSize"><option value="1">Standard</option><option value="1.1">Slightly larger</option><option value="1.2">Large</option><option value="1.3">Extra large</option></select></div></div><div class="field"><label><input id="accessibilityHighContrast" type="checkbox" style="width:auto"> High contrast display</label></div><div class="field"><label><input id="accessibilityReduceMotion" type="checkbox" style="width:auto"> Reduce animations and motion</label></div><button class="btn" type="button" onclick="saveGlobalPreferences()">Save language & accessibility</button><p class="muted" id="globalPreferencesStatus" aria-live="polite"></p></div><div class="card" style="margin-top:15px"><h3>Study reminders</h3><p class="muted">Allow notifications so My Learn can remind you about a timetable session while this app is open in your browser.</p><button class="btn" onclick="enableReminders()">Enable browser reminders</button><p class="muted" id="reminderStatus">Reminder permission has not been requested.</p></div><div class="card" style="margin-top:15px"><h3>About version 1.4</h3><p class="muted">Adds learner profiles, course feedback, study streaks and achievements, certificate IDs, mobile refinements and safer backup handling, alongside V1.2 features. Student accounts use Supabase authentication. Student accounts use Supabase. Courses, lessons, explicitly created free enrolments, lesson completion/quiz progress, assessment questions, assessment attempts and assessment results synchronise to Supabase when you use Sync now. Paid courses use Paystack checkout; access is activated only after server-side payment verification. Timetables, certificates, reviews, custom assessment content and other personal settings remain stored in this browser in this build. Use Sync now to retry a cloud sync.</p></div></section><div class="foot">MY LEARN · VERSION 1.4</div></main></div>
 <script>
 const SUPABASE_URL = "https://vyyjgrdfrkiafxpddlar.supabase.co";
 const SUPABASE_KEY = "sb_publishable_Wnptds4Nm69Gkm-idTD4qA_oMLKDw7_";
@@ -414,7 +421,7 @@ async function sendAssistantMessage(event){
  try{
   const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
   if(sessionError||!sessionData?.session?.access_token)throw new Error('Your sign-in session has expired. Please sign in again.');
-  const result=await supabaseClient.functions.invoke('my-learn-ai',{body:{message,mode:assistantMode,history:assistantConversation.slice(-10).slice(0,-1)}});
+  const result=await supabaseClient.functions.invoke('my-learn-ai',{body:{message,mode:assistantMode,language:d.globalPreferences?.language||'English',history:assistantConversation.slice(-10).slice(0,-1)}});
   if(result.error)throw new Error(result.error.message||'The AI service could not be reached.');
   const reply=result.data?.reply;
   if(!reply)throw new Error(result.data?.error||'The AI service returned an empty response.');
@@ -510,6 +517,7 @@ async function activateUser(session){
  d=read();
  d.activityDates=Array.isArray(d.activityDates)?d.activityDates:[];
  d.profilePhoto=typeof d.profilePhoto==='string'?d.profilePhoto:'';
+d.globalPreferences=d.globalPreferences&&typeof d.globalPreferences==='object'?d.globalPreferences:{language:'English',textScale:1,highContrast:false,reduceMotion:false};
  d.courses.forEach(c=>{c.feedback=c.feedback||{rating:0,comment:''};c.certificateId=c.certificateId||'';});
  d.levelAssessments=d.levelAssessments||{};
  d.customQuestions=d.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
@@ -1299,6 +1307,7 @@ function markExerciseCompleted(index){
 }
 
 function render(){
+ applyGlobalPreferences();
  d.tasks=Array.isArray(d.tasks)?d.tasks:[];
  d.levelAssessments=d.levelAssessments||{};
  refreshUnlocks();
@@ -1686,7 +1695,32 @@ function levelQuiz(){
   alert(`Final assessment score: ${score}%. ${pass?(current==='Advanced'?'Congratulations! You completed all learning levels.':'Passed! The next learning level is now unlocked.'):'Not passed. Review this level and try again.'}`);
  };
 }
-document.getElementById('sessionForm').onsubmit=e=>{e.preventDefault();d.sessions.push({id:Date.now().toString(),title:stitle.value,date:sdate.value,time:stime.value,duration:duration.value});e.target.reset();sdate.value=new Date().toISOString().slice(0,10);save()};function delSession(id){d.sessions=d.sessions.filter(x=>x.id!==id);save()}async function savePrefs(){
+document.getElementById('sessionForm').onsubmit=e=>{e.preventDefault();d.sessions.push({id:Date.now().toString(),title:stitle.value,date:sdate.value,time:stime.value,duration:duration.value});e.target.reset();sdate.value=new Date().toISOString().slice(0,10);save()};function delSession(id){d.sessions=d.sessions.filter(x=>x.id!==id);save()}async function applyGlobalPreferences(){
+ const prefs=d.globalPreferences||{};
+ document.documentElement.style.setProperty('--ml-font-scale',String(Math.min(1.3,Math.max(1,Number(prefs.textScale)||1))));
+ document.body.classList.toggle('ml-high-contrast',!!prefs.highContrast);
+ document.body.classList.toggle('ml-reduce-motion',!!prefs.reduceMotion);
+ const language=document.getElementById('preferredLanguage');
+ const scale=document.getElementById('accessibilityTextSize');
+ const contrast=document.getElementById('accessibilityHighContrast');
+ const motion=document.getElementById('accessibilityReduceMotion');
+ if(language)language.value=prefs.language||'English';
+ if(scale)scale.value=String(prefs.textScale||1);
+ if(contrast)contrast.checked=!!prefs.highContrast;
+ if(motion)motion.checked=!!prefs.reduceMotion;
+}
+function saveGlobalPreferences(){
+ d.globalPreferences={
+  language:document.getElementById('preferredLanguage').value,
+  textScale:Number(document.getElementById('accessibilityTextSize').value)||1,
+  highContrast:document.getElementById('accessibilityHighContrast').checked,
+  reduceMotion:document.getElementById('accessibilityReduceMotion').checked
+ };
+ save();applyGlobalPreferences();
+ const status=document.getElementById('globalPreferencesStatus');
+ if(status)status.textContent='Your language and accessibility preferences have been saved on this device.';
+}
+function savePrefs(){
  d.name=name.value.trim();d.pass=Math.min(100,Math.max(50,Number(pass.value)||80));save();
  if(currentUser){const {error}=await supabaseClient.from('profiles').update({full_name:d.name}).eq('id',currentUser.id);if(error)alert('Preferences saved on this device, but profile sync failed: '+error.message);else alert('Preferences saved.');}
  else alert('Preferences saved.');
