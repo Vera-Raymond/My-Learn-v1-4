@@ -213,6 +213,15 @@
    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="assistantSendButton" type="submit">Send message</button><span id="assistantStatus" class="muted" aria-live="polite">AI connection setup is required before the first live response.</span></div>
   </form>
  </div>
+ <div class="card" style="margin-top:15px">
+  <h2>AI Course Creator</h2>
+  <p class="muted">Describe the course you want to teach. My Learn AI can prepare an editable course structure for you to review.</p>
+  <form id="aiCourseBuilderForm" onsubmit="launchCourseBuilder(event)">
+   <div class="field"><label for="aiCourseIdea">Course topic and intended learners</label><textarea id="aiCourseIdea" rows="4" maxlength="4000" placeholder="Example: Create a beginner course on social media management for people who want to work as freelancers. Include practical projects." required></textarea></div>
+   <button class="btn" type="submit">Create course outline with AI</button>
+  </form>
+  <p class="muted" style="margin-top:10px">The AI-generated outline is a draft. Review it before using or publishing course materials.</p>
+ </div>
  <div class="card" style="margin-top:15px"><h3>What your assistant will help with</h3><div class="grid"><div><b>Learn</b><p class="muted">Explanations, examples, practice and revision.</p></div><div><b>Teach</b><p class="muted">Lesson plans, activities and assessment ideas.</p></div><div><b>Organise</b><p class="muted">Study plans, priorities and task breakdowns.</p></div><div><b>Research</b><p class="muted">Research direction and source-checking guidance.</p></div></div></div>
 </section>
 <section class="view" id="settings"><h2>Settings & Backup</h2><div class="two"><div class="card"><h3>Student profile</h3>
@@ -264,6 +273,16 @@ async function sendAssistantMessage(event){
   assistantConversation.push({role:'assistant',content:reply});renderAssistantMessages();status.textContent='Connected';
  }catch(error){assistantConversation.push({role:'assistant',content:'I could not get an AI response yet. '+(error.message||'Please try again later.')});renderAssistantMessages();status.textContent='AI connection needs setup';}
  finally{button.disabled=false;button.textContent='Send message';}
+}
+function launchCourseBuilder(event){
+ event.preventDefault();
+ const idea=document.getElementById('aiCourseIdea').value.trim();
+ if(!idea)return;
+ assistantMode='course_outline';
+ const input=document.getElementById('assistantInput');
+ input.value='Create a detailed, structured course outline from this idea. Include the target audience, prerequisites, learning outcomes, modules, lessons in a sensible order, practical activities, assessments and suggested learning resources. Keep it suitable for teacher review.\\n\\nCourse idea: '+idea;
+ go('assistant');
+ document.getElementById('assistantForm').requestSubmit();
 }
 function showAuthMessage(message, type='error'){
  const box=document.getElementById('authMessage');
