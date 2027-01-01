@@ -224,6 +224,16 @@
   </form>
   <p class="muted" style="margin-top:10px">The AI-generated outline is a draft. Review it before using or publishing course materials.</p>
  </div>
+ <div class="card" style="margin-top:15px" id="teacherMaterialsCard">
+  <h2>Teacher Material Library</h2>
+  <p class="muted">Upload course documents to your private teaching-material library. Text and Markdown files can also be sent to My Learn AI to draft a course structure. Other document formats can be stored securely while document-reading support is prepared.</p>
+  <div class="field"><label for="teacherMaterialTitle">Material or course name</label><input id="teacherMaterialTitle" maxlength="140" placeholder="e.g. Introduction to Digital Marketing"></div>
+  <div class="field"><label for="teacherMaterialFile">Choose teaching material</label><input id="teacherMaterialFile" type="file" accept=".txt,.md,.pdf,.doc,.docx,.ppt,.pptx" onchange="showTeacherMaterialSelection()"><small class="muted">Supported upload formats: TXT, Markdown, PDF, DOC, DOCX, PPT and PPTX. Maximum 15 MB per file.</small></div>
+  <div id="teacherMaterialSelection" class="muted" aria-live="polite">No file selected.</div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn" type="button" onclick="uploadTeacherMaterial(false)">Upload material</button><button class="btn secondary" type="button" onclick="uploadTeacherMaterial(true)">Upload and create outline (TXT/MD)</button></div>
+  <p id="teacherMaterialStatus" class="muted" aria-live="polite">Your files are stored in a private Supabase Storage bucket after the administrator completes the one-time setup.</p>
+  <h3 style="margin-top:18px">Uploaded materials</h3><div id="teacherMaterialList" class="muted">No materials uploaded yet.</div>
+ </div>
  <div class="card" style="margin-top:15px"><h3>What your assistant will help with</h3><div class="grid"><div><b>Learn</b><p class="muted">Explanations, examples, practice and revision.</p></div><div><b>Teach</b><p class="muted">Lesson plans, activities and assessment ideas.</p></div><div><b>Organise</b><p class="muted">Study plans, priorities and task breakdowns.</p></div><div><b>Research</b><p class="muted">Research direction and source-checking guidance.</p></div></div></div>
 </section>
 <section class="view" id="settings"><h2>Settings & Backup</h2><div class="two"><div class="card"><h3>Student profile</h3>
@@ -254,6 +264,69 @@ let handlingPaystackReturn = false;
 
 let assistantConversation=[];
 let assistantMode='tutor';
+function renderTeacherMaterials(){
+ const card=document.getElementById('teacherMaterialsCard');
+ if(!card)return;
+ card.classList.toggle('hidden',currentRole!=='instructor');
+ const list=document.getElementById('teacherMaterialList');
+ if(!list)return;
+ const items=Array.isArray(d.courseMaterials)?d.courseMaterials:[];
+ list.innerHTML=items.length?items.slice().reverse().map(item=>'<div class="session" style="align-items:flex-start;gap:10px"><div style="flex:1;min-width:0"><b>'+safeText(item.title||item.fileName)+'</b><div class="muted">'+safeText(item.fileName)+' · '+safeText(item.type||'Document')+' · '+safeText(item.uploadedAt?new Date(item.uploadedAt).toLocaleString():'')+'</div></div><button class="btn secondary" type="button" onclick="removeTeacherMaterial(\''+safeText(item.id)+'\')">Remove record</button></div>').join(''):'<div class="empty">No materials uploaded yet.</div>';
+}
+function showTeacherMaterialSelection(){
+ const file=document.getElementById('teacherMaterialFile')?.files?.[0];
+ const box=document.getElementById('teacherMaterialSelection');
+ if(!box)return;
+ if(!file){box.textContent='No file selected.';return;}
+ box.textContent=file.name+' · '+(file.size/1024/1024).toFixed(2)+' MB';
+}
+async function uploadTeacherMaterial(createOutline=false){
+ const status=document.getElementById('teacherMaterialStatus');
+ const file=document.getElementById('teacherMaterialFile')?.files?.[0];
+ const title=document.getElementById('teacherMaterialTitle').value.trim()||file?.name||'Course material';
+ if(currentRole!=='instructor'||!currentUser){status.textContent='Please sign in with an instructor account to upload teaching materials.';return;}
+ if(!file){status.textContent='Choose a document first.';return;}
+ if(file.size>15*1024*1024){status.textContent='This file is larger than 15 MB. Choose a smaller file.';return;}
+ const ext=(file.name.split('.').pop()||'').toLowerCase();
+ if(!['txt','md','pdf','doc','docx','ppt','pptx'].includes(ext)){status.textContent='This file type is not supported.';return;}
+ const isText=ext==='txt'||ext==='md';
+ if(createOutline&&!isText){status.textContent='Automatic text analysis currently supports TXT and Markdown. Upload this file first; PDF, Word and PowerPoint reading is the next document-processing milestone.';return;}
+ status.textContent='Uploading securely…';
+ try{
+  const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-100)||'course-material.'+ext;
+  const path=currentUser.id+'/'+Date.now()+'-'+safeName;
+  const {data,error}=await supabaseClient.storage.from('course-materials').upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type||undefined});
+  if(error)throw error;
+  const record={id:path,title,fileName:file.name,type:ext.toUpperCase(),storagePath:data.path,uploadedAt:new Date().toISOString(),size:file.size};
+  d.courseMaterials=Array.isArray(d.courseMaterials)?d.courseMaterials:[];
+  d.courseMaterials.push(record);
+  save();
+  document.getElementById('teacherMaterialFile').value='';
+  document.getElementById('teacherMaterialSelection').textContent='No file selected.';
+  status.textContent='Upload complete. Your private teaching material is saved.';
+  if(createOutline){
+   const source=await file.text();
+   const excerpt=source.slice(0,6500);
+   assistantMode='course_outline';
+   document.getElementById('assistantInput').value='Create a detailed editable course outline from the following uploaded teaching material. Extract the main topics and arrange them into modules and lessons. Include learning outcomes, practical activities, assessment ideas and suggested additional resources. Do not invent facts beyond the supplied material; clearly label suggestions.\\n\\nMaterial title: '+title+'\\nOriginal filename: '+file.name+'\\n\\nDOCUMENT TEXT:\\n'+excerpt;
+   go('assistant');
+   document.getElementById('assistantForm').requestSubmit();
+  }
+ }catch(error){
+  const message=error?.message||'Unknown upload error';
+  status.textContent=message.includes('Bucket not found')||message.includes('not found')?'The private course-materials storage bucket has not been created yet. Follow the setup instructions in MY_LEARN_AI_SETUP.md.':'Upload failed: '+message;
+ }
+}
+async function removeTeacherMaterial(id){
+ const item=(d.courseMaterials||[]).find(material=>material.id===id);
+ if(!item||!currentUser)return;
+ if(!confirm('Delete this uploaded material from private storage?'))return;
+ const {error}=await supabaseClient.storage.from('course-materials').remove([item.storagePath]);
+ if(error){document.getElementById('teacherMaterialStatus').textContent='Could not delete the file: '+error.message;return;}
+ d.courseMaterials=d.courseMaterials.filter(material=>material.id!==id);
+ save();
+ document.getElementById('teacherMaterialStatus').textContent='Material deleted from private storage.';
+}
 function assistantPrompt(prompt,mode='tutor'){assistantMode=mode;const input=document.getElementById('assistantInput');input.value=prompt;input.focus();}
 function renderAssistantMessages(){
  const box=document.getElementById('assistantMessages');
@@ -1221,7 +1294,7 @@ ${l.exercise?`<button onclick="markExerciseCompleted(${i})">${l.exerciseComplete
  if(['Beginner','Intermediate','Advanced'].every(level=>d.levelAssessments[level]&&d.levelAssessments[level].pass))achievements.push('👑 Course mastery');
  document.getElementById('achievementList').innerHTML=achievements.length?achievements.map(x=>`<div class="pill" style="display:inline-block;margin:4px">${x}</div>`).join(''):'Complete lessons and study on consecutive days to earn your first achievements.';document.getElementById('name').value=d.name;document.getElementById('pass').value=d.pass;const levelBox=document.getElementById('levelAnalytics');const levels=['Beginner','Intermediate','Advanced'];levelBox.innerHTML=levels.map(level=>{const items=d.lessons.filter(l=>l.level===level);const done=items.filter(l=>l.done).length;const pct=items.length?Math.round(done/items.length*100):0;const assessment=d.levelAssessments[level];return `<div class="analytics-row"><b>${level}</b><div class="analytics-track"><span style="width:${pct}%"></span></div><span>${pct}%</span></div><div class="muted">${done}/${items.length} lessons · Final assessment: ${assessment&&assessment.pass?'Passed':assessment?'Attempted':'Not passed'}</div>`;}).join('');const allPassed=levels.every(level=>d.levelAssessments[level]&&d.levelAssessments[level].pass);document.getElementById('certificateArea').innerHTML=allPassed?`<div class="certificate"><div class="muted">COURSE COMPLETED</div><h2>Congratulations!</h2><p>You have passed all three learning levels in <b>${safeText(active.title)}</b>.</p><button class="btn" onclick="printCertificate()">Create / Print Certificate</button></div>`:'<div class="notice">Your certificate will become available after you pass the Beginner, Intermediate and Advanced final assessments.</div>';
  const certInfo=document.getElementById('certificateIdInfo');
- if(certInfo)certInfo.textContent=allPassed&&active.certificateId?'Certificate ID: '+active.certificateId:'A unique certificate ID will be created when you generate your certificate.';renderCustomQuestions();const reminder=document.getElementById('reminderStatus');if(reminder&&d.remindersEnabled)reminder.textContent='Browser reminders are enabled. Keep My Learn open to receive timetable reminders.';renderPlannerTasks();}
+ if(certInfo)certInfo.textContent=allPassed&&active.certificateId?'Certificate ID: '+active.certificateId:'A unique certificate ID will be created when you generate your certificate.';renderCustomQuestions();const reminder=document.getElementById('reminderStatus');if(reminder&&d.remindersEnabled)reminder.textContent='Browser reminders are enabled. Keep My Learn open to receive timetable reminders.';renderPlannerTasks();renderTeacherMaterials();}
 
 let plannerWeekOffset=0;
 function plannerDateKey(date){
