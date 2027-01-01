@@ -45,7 +45,7 @@ body.ml-reduce-motion *,body.ml-reduce-motion *::before,body.ml-reduce-motion *:
   <div id="authSignupView" class="hidden">
    <h1>Create your account</h1><p>Choose how you want to use My Learn.</p>
    <form id="signupForm">
-    <div class="field"><label>Account type</label><select id="signupRole" required><option value="student" selected>Student — learn and take courses</option><option value="instructor">Instructor — create and teach courses</option></select></div>
+    <div class="field"><label>Account type</label><select id="signupRole" required><option value="student" selected>Student — learn and take courses</option><option value="instructor">Instructor — create and teach courses</option><option value="both">Student + Teacher — learn and teach with one account</option></select></div>
     <div class="field"><label>Full name</label><input id="signupName" autocomplete="name" maxlength="100" required></div>
     <div class="field"><label>Email address</label><input id="signupEmail" type="email" autocomplete="email" required></div>
     <div class="field"><label>Password (at least 8 characters)</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required></div>
@@ -261,6 +261,8 @@ if(!window.supabase || !window.supabase.createClient){
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
 let currentRole = "student";
+function hasStudentAccess(){return currentRole==="student"||currentRole==="both";}
+function hasTeacherAccess(){return currentRole==="instructor"||currentRole==="both";}
 let appStarted = false;
 let reminderTimer = null;
 let cloudSyncTimer = null;
@@ -274,7 +276,7 @@ let assistantMode='tutor';
 function renderTeacherMaterials(){
  const card=document.getElementById('teacherMaterialsCard');
  if(!card)return;
- card.classList.toggle('hidden',currentRole!=='instructor');
+ card.classList.toggle('hidden',!hasTeacherAccess());
  const list=document.getElementById('teacherMaterialList');
  if(!list)return;
  const items=Array.isArray(d.courseMaterials)?d.courseMaterials:[];
@@ -295,7 +297,7 @@ async function uploadTeacherMaterial(createOutline=false){
  const status=document.getElementById('teacherMaterialStatus');
  const file=document.getElementById('teacherMaterialFile')?.files?.[0];
  const title=document.getElementById('teacherMaterialTitle').value.trim()||file?.name||'Course material';
- if(currentRole!=='instructor'||!currentUser){status.textContent='Please sign in with an instructor account to upload teaching materials.';return;}
+ if(!hasTeacherAccess()||!currentUser){status.textContent='Please sign in with an instructor account to upload teaching materials.';return;}
  if(!file){status.textContent='Choose a document first.';return;}
  if(file.size>15*1024*1024){status.textContent='This file is larger than 15 MB. Choose a smaller file.';return;}
  const ext=(file.name.split('.').pop()||'').toLowerCase();
@@ -375,7 +377,7 @@ async function extractTeacherDocumentText(file,type){
 async function generateFromTeacherMaterial(id,kind){
  const status=document.getElementById('teacherMaterialStatus');
  const item=(d.courseMaterials||[]).find(material=>material.id===id);
- if(currentRole!=='instructor'||!currentUser||!item){status.textContent='Please sign in with the instructor account that owns this material.';return;}
+ if(!hasTeacherAccess()||!currentUser||!item){status.textContent='Please sign in with the instructor account that owns this material.';return;}
  status.textContent='Downloading and reading your private document…';
  try{
   const {data,error}=await supabaseClient.storage.from('course-materials').download(item.storagePath);
@@ -454,7 +456,7 @@ async function sendAssistantMessage(event){
 function saveAssistantDraftAsCourse(messageIndex){
  const draft=assistantConversation[messageIndex];
  if(!draft||draft.role!=='assistant'||!['course_outline','lesson_material'].includes(draft.generatedMode))return;
- if(currentRole!=='instructor'){alert('Sign in with an instructor account to create a course from AI material.');return;}
+ if(!hasTeacherAccess()){alert('Sign in with an instructor account to create a course from AI material.');return;}
  const defaultTitle=draft.content.split('\\n').map(line=>line.replace(/^#+\\s*/,'').trim()).find(line=>line.length>3&&line.length<90)||'AI-generated course';
  const title=prompt('Review and enter a course title:',defaultTitle.slice(0,80));
  if(title===null||!title.trim())return;
@@ -547,17 +549,17 @@ d.globalPreferences=d.globalPreferences&&typeof d.globalPreferences==='object'?d
   const {data,error}=await supabaseClient.from('profiles').select('full_name, role').eq('id',currentUser.id).maybeSingle();
   if(error) console.warn('Profile lookup:',error.message);
   const fullName=data?.full_name || currentUser.user_metadata?.full_name || '';
-  currentRole=(data?.role==="instructor" || currentUser.user_metadata?.account_type==="instructor")?"instructor":"student";
-  document.getElementById("accountRoleBadge").textContent=currentRole==="instructor"?"Instructor":"Student";
-  document.getElementById("addCourseButton").classList.toggle("hidden",currentRole!=="instructor");
+  currentRole=(Array.isArray(currentUser.user_metadata?.my_learn_roles)&&currentUser.user_metadata.my_learn_roles.includes("student")&&currentUser.user_metadata.my_learn_roles.includes("instructor"))?"both":((data?.role==="instructor"||currentUser.user_metadata?.account_type==="instructor")?"instructor":"student");
+  document.getElementById("accountRoleBadge").textContent=currentRole==="both"?"Student + Teacher":(currentRole==="instructor"?"Instructor":"Student");
+  document.getElementById("addCourseButton").classList.toggle("hidden",!hasTeacherAccess());
   if(fullName && !d.name){d.name=fullName;localStorage.setItem(KEY,JSON.stringify(d));}
-  if(currentRole==='instructor')ensureStarterCourses();
+  if(hasTeacherAccess())ensureStarterCourses();
  }catch(err){console.warn('Profile lookup failed:',err.message);}
  document.getElementById('signedInEmail').textContent=currentUser.email||'';
  setAuthScreen(false);
  startAuthenticatedApp();
  await syncCloudData(false);
- if(currentRole==='student'){
+ if(hasStudentAccess()){
   try{await loadStudentCatalog();render();await handlePaystackReturn();}
   catch(error){setCloudStatus('catalogue needs attention — '+(error.message||'unknown error'),true);console.error(error);}
  }
@@ -595,7 +597,7 @@ async function initAuth(){
   try{
    const fullName=signupName.value.trim();
    const accountType=document.getElementById('signupRole').value;
-   const {data,error}=await supabaseClient.auth.signUp({email:signupEmail.value.trim(),password:signupPassword.value,options:{data:{full_name:fullName,account_type:accountType}}});
+   const {data,error}=await supabaseClient.auth.signUp({email:signupEmail.value.trim(),password:signupPassword.value,options:{data:{full_name:fullName,account_type:accountType==='student'?'student':'instructor',my_learn_roles:accountType==='both'?['student','instructor']:[accountType]}}});
    if(error)throw error;
    if(data.session){await activateUser(data.session);}
    else{showAuthView('login');showAuthMessage('Registration received. Check your email to confirm your account, then return here to sign in.','success');}
@@ -867,7 +869,7 @@ function ensureStarterCourses(){
 }
 
 function showCourseForm(){
- if(currentRole!=="instructor"){showAuthMessage("Only instructor accounts can create courses.");return;}
+ if(!hasTeacherAccess()){showAuthMessage("Only instructor accounts can create courses.");return;}
  document.getElementById('courseForm').classList.remove('hidden');
  document.getElementById('courseTitle').focus();
 }
@@ -978,7 +980,7 @@ function editCourse(id){
 function publishAIDraftCourse(id){
  const course=d.courses.find(item=>item.id===id);
  if(!course||!course.aiDraft)return;
- if(currentRole!=='instructor'){alert('Only the instructor can publish this course.');return;}
+ if(!hasTeacherAccess()){alert('Only the instructor can publish this course.');return;}
  if(!course.lessons||!course.lessons.length){alert('Add at least one lesson before publishing.');return;}
  if(!confirm('Publish "'+course.title+'" for students? Confirm that you have reviewed the course description, every lesson, links, exercises and assessment content.'))return;
  course.aiReviewed=true;
@@ -1340,7 +1342,7 @@ function render(){
  let best=scores.length?Math.max(...scores.map(x=>x.score)):null;
 
  
-if(currentRole==='student'){
+if(hasStudentAccess()){
  renderStudentCatalog();
 }else{
 document.getElementById('courseLibrary').innerHTML=`
@@ -1381,7 +1383,7 @@ document.getElementById('courseLibrary').innerHTML=`
  const activeTitle=document.getElementById('activeCourseTitle');
  const activeDescription=document.getElementById('activeCourseDescription');
  if(active.id){activeTitle.textContent=active.title;activeDescription.textContent=active.description||'Your learning course';}
- else{activeTitle.textContent=currentRole==='student'?'Choose an enrolled course':'No course selected';activeDescription.textContent=currentRole==='student'?'Enrol in a published course to begin learning.':'';}
+ else{activeTitle.textContent=hasStudentAccess()?'Choose an enrolled course':'No course selected';activeDescription.textContent=hasStudentAccess()?'Enrol in a published course to begin learning.':'';}
  const feedback=active? (active.feedback||{rating:0,comment:''}):{rating:0,comment:''};
  const ratingInput=document.getElementById('courseRating'),feedbackInput=document.getElementById('courseFeedback');
  if(ratingInput)ratingInput.value=String(feedback.rating||0);
@@ -1994,7 +1996,7 @@ async function syncCloudData(showAlert=false){
  if(!currentUser||cloudSyncRunning)return;
  cloudSyncRunning=true;
  setCloudStatus('syncing…');
- if(currentRole==='student'){
+ if(hasStudentAccess()){
   try{
    const savedProgress=await saveStudentProgress();
    await loadStudentCatalog();
