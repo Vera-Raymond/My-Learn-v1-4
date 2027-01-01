@@ -1,5 +1,5 @@
-const CACHE_NAME = 'my-learn-v1-4-shell-v1';
-const APP_SHELL = ['./', './index.html', './manifest.json'];
+const CACHE_NAME = 'my-learn-v1-4-shell-v2';
+const APP_SHELL = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', event => {
   event.waitUntil(
