@@ -63,6 +63,9 @@ Deno.serve(async (req: Request) => {
 
   let body: any;
   try { body = await req.json(); } catch { return json({ error: "Please send a valid message." }, 400); }
+  const requestedLanguage = typeof body?.language === "string" ? body.language.trim().slice(0,40) : "English";
+  const supportedLanguages = new Set(["English","Hausa","Yoruba","Igbo","French","Arabic","Spanish","Portuguese","Swahili","Hindi","Chinese (Simplified)"]);
+  const language = supportedLanguages.has(requestedLanguage) ? requestedLanguage : "English";
   const mode = typeof body?.mode === "string" ? body.mode : "tutor";
   const message = typeof body?.message === "string" ? body.message.trim() : "";
   const allowedModes = new Set(["tutor", "personal_assistant", "course_outline", "lesson_material", "research"]);
@@ -92,7 +95,7 @@ Deno.serve(async (req: Request) => {
     headers: { Authorization: `Bearer ${openAiKey}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       model,
-      instructions: `${instructions}\n\nCurrent mode: ${mode}. ${modeGuidance[mode]}`,
+      instructions: `${instructions}\n\nRespond in ${language}, unless the user explicitly asks for another language. Keep technical names and code identifiers unchanged.\n\nCurrent mode: ${mode}. ${modeGuidance[mode]}`,
       input,
       store: false,
       max_output_tokens: 1800,
