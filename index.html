@@ -410,8 +410,30 @@ async function removeTeacherMaterial(id){
 function assistantPrompt(prompt,mode='tutor'){assistantMode=mode;const input=document.getElementById('assistantInput');input.value=prompt;input.focus();}
 function renderAssistantMessages(){
  const box=document.getElementById('assistantMessages');
- box.innerHTML=assistantConversation.map((item,index)=>'<div style="margin:10px 0;padding:12px;border-radius:10px;background:'+(item.role==='user'?'#eeeaff':'#fff')+';border:1px solid #e8e3ff"><b>'+(item.role==='user'?'You':'My Learn AI')+'</b><div style="white-space:pre-wrap;line-height:1.65;margin-top:6px">'+safeText(item.content)+'</div>'+(item.role==='assistant'&&['course_outline','lesson_material'].includes(item.generatedMode)?'<div style="margin-top:12px"><button class="btn secondary" type="button" onclick="saveAssistantDraftAsCourse('+index+')">Save as My Learn course</button></div>':'')+'</div>').join('');
+ box.innerHTML=assistantConversation.map((item,index)=>'<div style="margin:10px 0;padding:12px;border-radius:10px;background:'+(item.role==='user'?'#eeeaff':'#fff')+';border:1px solid #e8e3ff"><b>'+(item.role==='user'?'You':'My Learn AI')+'</b><div style="white-space:pre-wrap;line-height:1.65;margin-top:6px">'+safeText(item.content)+'</div>'+(item.role==='assistant'&&['course_outline','lesson_material'].includes(item.generatedMode)?'<div style="margin-top:12px"><button class="btn secondary" type="button" onclick="saveAssistantDraftAsCourse('+index+')">Save as My Learn course</button></div>':'')+(item.role==='assistant'&&item.generatedMode==='personal_assistant'?'<div style="margin-top:12px"><button class="btn secondary" type="button" onclick="saveAssistantPlanAsTasks('+index+')">Turn plan steps into tasks</button></div>':'')+'</div>').join('');
  box.scrollTop=box.scrollHeight;
+}
+function saveAssistantPlanAsTasks(messageIndex){
+ const reply=assistantConversation[messageIndex];
+ if(!reply||reply.role!=='assistant'||reply.generatedMode!=='personal_assistant')return;
+ const steps=reply.content.split(/\\r?\\n/).map(line=>line.trim())
+  .filter(line=>/^(?:[-*•]\\s+|\\d{1,2}[.)]\\s+)/.test(line))
+  .map(line=>line.replace(/^(?:[-*•]\\s+|\\d{1,2}[.)]\\s+)/,'').replace(/\\s+/g,' ').trim())
+  .filter(line=>line.length>=4&&line.length<=140);
+ if(!steps.length){alert('I could not identify clear task steps in this plan. Ask My Learn AI to rewrite the plan as a numbered or bulleted task list, then try again.');return;}
+ const edited=prompt('Review the task steps below. Edit them if needed, keeping one task per line:',steps.slice(0,20).join('\\n'));
+ if(edited===null)return;
+ const tasks=edited.split(/\\r?\\n/).map(line=>line.replace(/^[-*•]\\s+/,'').trim()).filter(line=>line.length>=2).slice(0,20);
+ if(!tasks.length){alert('No tasks were added.');return;}
+ d.tasks=Array.isArray(d.tasks)?d.tasks:[];
+ const start=new Date();start.setHours(12,0,0,0);
+ tasks.forEach((title,index)=>{
+  const due=new Date(start);due.setDate(start.getDate()+index);
+  d.tasks.push({id:'task-ai-'+Date.now()+'-'+index,title:title.slice(0,140),dueDate:plannerDateKey(due),priority:'Normal',notes:'Created from an AI study plan. Please review this task and its deadline.',done:false,createdAt:new Date().toISOString()});
+ });
+ save();
+ go('tasks');
+ alert(tasks.length+' task(s) added to your planner. Please review their suggested deadlines.');
 }
 async function sendAssistantMessage(event){
  event.preventDefault();
