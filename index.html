@@ -1616,17 +1616,34 @@ function enableReminders(){
 function checkStudyReminders(){
  if(!d.remindersEnabled||!('Notification' in window)||Notification.permission!=='granted')return;
  const now=new Date();
+ const today=localDateKey(now);
  d.remindedSessions=d.remindedSessions||[];
- d.sessions.forEach(session=>{
+ d.remindedTasks=d.remindedTasks||[];
+ let changed=false;
+ (d.sessions||[]).forEach(session=>{
   const key=session.id+'-'+session.date+'-'+session.time;
   if(d.remindedSessions.includes(key))return;
   const start=new Date(session.date+'T'+session.time);
   if(Math.abs(now-start)<=60000){
    new Notification('My Learn study reminder',{body:'Time to study: '+session.title});
    d.remindedSessions.push(key);
-   localStorage.setItem(KEY,JSON.stringify(d));
+   changed=true;
   }
  });
+ (d.tasks||[]).forEach(task=>{
+  if(task.done||!task.dueDate||task.dueDate>today)return;
+  const key=String(task.id)+'-'+today;
+  if(d.remindedTasks.includes(key))return;
+  const overdue=task.dueDate<today;
+  new Notification(overdue?'My Learn overdue task':'My Learn task due today',{
+   body:(overdue?'Overdue: ':'Due today: ')+task.title+' · Priority: '+(task.priority||'Normal')
+  });
+  d.remindedTasks.push(key);
+  changed=true;
+ });
+ if(changed){
+  try{localStorage.setItem(KEY,JSON.stringify(d));}catch(error){console.warn('Could not save reminder history.',error);}
+ }
 }
 function printCertificate(){
  const levels=['Beginner','Intermediate','Advanced'];
