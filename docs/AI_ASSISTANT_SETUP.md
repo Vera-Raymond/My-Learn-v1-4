@@ -7,7 +7,7 @@ This function powers the AI Assistant page in the isolated `my-learn-global-ai-p
 Set these secrets in the Supabase project before deploying:
 
 - `OPENAI_API_KEY` — OpenAI API key (server-side secret only).
-- `OPENAI_MODEL` — optional model name available to your API project. Defaults to `gpt-6.3-astra`.
+- `OPENAI_MODEL` — optional model name available to your API project. Defaults to `gpt-4.1` unless you set a supported model explicitly.
 
 Supabase normally provides `SUPABASE_URL` and `SUPABASE_ANON_KEY` to Edge Functions. The function verifies the caller's Supabase access token before making an AI request. Never put the OpenAI key in `index.html`, GitHub Pages, or a browser setting.
 
