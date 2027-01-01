@@ -40,3 +40,66 @@ The function uses the Supabase project URL and publishable/anon key supplied by 
 ## Before production
 
 Add per-user rate limits and usage quotas, audit logs that avoid storing sensitive message contents, file upload scanning and size limits, teacher approval before publishing generated course material, and privacy/retention controls. Add web/file research tools only after source attribution and permissions are designed.
+
+
+## Private teacher material storage
+
+The website now includes an instructor-only upload panel. Before uploads can work, create a private Supabase Storage bucket and apply the policies below in the Supabase SQL Editor. The bucket is private; do not make it public.
+
+```sql
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'course-materials',
+  'course-materials',
+  false,
+  15728640,
+  array[
+    'text/plain',
+    'text/markdown',
+    'application/pdf',
+    'application/msword',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    'application/vnd.ms-powerpoint',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  ]
+)
+on conflict (id) do update
+set public = false,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+create policy "Instructors upload own course materials"
+on storage.objects for insert to authenticated
+with check (
+  bucket_id = 'course-materials'
+  and (storage.foldername(name))[1] = auth.uid()::text
+  and exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'instructor'
+  )
+);
+
+create policy "Instructors read own course materials"
+on storage.objects for select to authenticated
+using (
+  bucket_id = 'course-materials'
+  and (storage.foldername(name))[1] = auth.uid()::text
+  and exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'instructor'
+  )
+);
+
+create policy "Instructors delete own course materials"
+on storage.objects for delete to authenticated
+using (
+  bucket_id = 'course-materials'
+  and (storage.foldername(name))[1] = auth.uid()::text
+  and exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'instructor'
+  )
+);
+```
+
+The app currently accepts TXT, Markdown, PDF, DOC, DOCX, PPT and PPTX uploads up to 15 MB. The current in-app automatic outline workflow can read TXT and Markdown only. PDF/Word/PowerPoint extraction, malware scanning, and teacher-to-student course publishing are not implemented yet; do not treat an uploaded file as processed course content until those steps are built and tested. The browser stores a small local metadata record; the actual file remains in private Supabase Storage.
