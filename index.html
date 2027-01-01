@@ -58,7 +58,7 @@
   <div id="authMessage" aria-live="polite"></div>
  </div>
 </section>
-<div class="app auth-locked"><aside class="side"><div class="logo"><span>M</span>My Learn</div><nav class="nav"><button class="active" data-v="home">Overview</button><button data-v="courses">Courses</button><button data-v="time">Timetable</button><button data-v="progress">Progress</button><button data-v="settings">Settings</button></nav></aside>
+<div class="app auth-locked"><aside class="side"><div class="logo"><span>M</span>My Learn</div><nav class="nav"><button class="active" data-v="home">Overview</button><button data-v="courses">Courses</button><button data-v="time">Timetable</button><button data-v="progress">Progress</button><button data-v="assistant">AI Assistant</button><button data-v="settings">Settings</button></nav></aside>
 <main class="main"><header class="top"><div><div class="muted">YOUR PERSONAL LEARNING SPACE</div><h1 id="heading">Welcome to My Learn</h1></div><div class="account-strip"><span class="muted" id="today"></span><span class="muted" id="signedInEmail"></span><span class="pill" id="accountRoleBadge">Student</span><span class="muted" id="cloudSyncStatus">Cloud sync: waiting</span><button class="btn secondary" type="button" onclick="syncCloudData(true)">Sync now</button><button class="btn secondary" type="button" onclick="signOutUser()">Sign out</button></div></header>
 <section class="view active" id="home"><div class="hero"><div class="muted" style="color:#d9d3ff">YOUR LEARNING JOURNEY</div><h1>Learn with purpose. Grow with confidence.</h1><p>Plan your study time, complete lessons and unlock new levels as you progress.</p><br><button class="btn white" onclick="go('courses')">Continue learning →</button></div><div class="grid"><div class="card"><div class="muted">Courses</div><div class="num" id="courseCount">1</div><div class="muted">In your library</div></div><div class="card"><div class="muted">Lessons completed</div><div class="num" id="doneNum">0</div><div class="muted">Keep it up</div></div><div class="card"><div class="muted">Course progress</div><div class="num" id="pctNum">0%</div><div class="muted">Current course</div></div><div class="card"><div class="muted">Study sessions</div><div class="num" id="sessNum">0</div><div class="muted">In your timetable</div></div></div><div class="two"><div class="card"><h3>Continue your course</h3><b>Video Clipping</b><div class="muted">Beginner to freelance-ready</div><div class="progress"><span id="bar" style="width:0%"></span></div><div class="muted" id="courseSummary"></div></div><div class="card"><h3>Next study session</h3><div id="nextSession" class="empty">No sessions planned yet.</div></div></div><div class="card" style="margin-top:15px"><h3>Your learning path</h3><div id="homeLessons"></div></div></section>
 <section class="view" id="courses"><h2>My Courses</h2>
@@ -196,6 +196,25 @@
  </div>
  <div id="achievementList" class="muted"></div>
 </div><div class="card" style="margin-top:15px"><h3>Progress by learning level</h3><div id="levelAnalytics"></div></div><div class="card" style="margin-top:15px"><h3>Course certificate</h3><div id="certificateArea"></div><p class="muted" id="certificateIdInfo"></p></div></section>
+<section class="view" id="assistant">
+ <div class="hero"><div class="muted" style="color:#d9d3ff">YOUR AI LEARNING PARTNER</div><h1>Meet your My Learn Assistant</h1><p>Ask questions, understand difficult topics, plan your learning and get help preparing to teach.</p></div>
+ <div class="card" style="margin-top:15px">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h2 style="margin:0">Ask My Learn AI</h2><div class="muted">Your messages are sent securely for an AI response.</div></div><span class="pill">Student & Teacher support</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0">
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Explain a difficult topic to me in simple steps, with examples.')">Explain a topic</button>
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Create a realistic 7-day study plan for my learning goals.')">Create study plan</button>
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Quiz me on a topic and ask one question at a time.')">Quiz me</button>
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Help me plan a lesson as a teacher, including objectives and activities.')">Prepare a lesson</button>
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Help me research a topic and suggest reliable sources to verify.')">Research guidance</button>
+  </div>
+  <div id="assistantMessages" aria-live="polite" style="min-height:180px;max-height:440px;overflow:auto;background:#faf9ff;border:1px solid #e8e3ff;border-radius:12px;padding:14px"><div class="empty">Hello! I can help you learn, teach, plan and organise your work. What would you like help with today?</div></div>
+  <form id="assistantForm" onsubmit="sendAssistantMessage(event)" style="margin-top:14px">
+   <div class="field"><label for="assistantInput">Your message</label><textarea id="assistantInput" rows="3" maxlength="4000" placeholder="Ask a question or tell me what you want to achieve…" required></textarea></div>
+   <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn" id="assistantSendButton" type="submit">Send message</button><span id="assistantStatus" class="muted" aria-live="polite">AI connection setup is required before the first live response.</span></div>
+  </form>
+ </div>
+ <div class="card" style="margin-top:15px"><h3>What your assistant will help with</h3><div class="grid"><div><b>Learn</b><p class="muted">Explanations, examples, practice and revision.</p></div><div><b>Teach</b><p class="muted">Lesson plans, activities and assessment ideas.</p></div><div><b>Organise</b><p class="muted">Study plans, priorities and task breakdowns.</p></div><div><b>Research</b><p class="muted">Research direction and source-checking guidance.</p></div></div></div>
+</section>
 <section class="view" id="settings"><h2>Settings & Backup</h2><div class="two"><div class="card"><h3>Student profile</h3>
 <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap">
  <img id="profilePreview" alt="Profile photo preview" src="" style="width:82px;height:82px;border-radius:50%;object-fit:cover;background:#efedff;border:3px solid #e4e0ff;display:none">
@@ -222,6 +241,29 @@ let studentCatalog = [];
 let studentCloudEnrollments = [];
 let handlingPaystackReturn = false;
 
+let assistantConversation=[];
+function assistantPrompt(prompt){const input=document.getElementById('assistantInput');input.value=prompt;input.focus();}
+function renderAssistantMessages(){
+ const box=document.getElementById('assistantMessages');
+ box.innerHTML=assistantConversation.map(item=>'<div style="margin:10px 0;padding:12px;border-radius:10px;background:'+(item.role==='user'?'#eeeaff':'#fff')+';border:1px solid #e8e3ff"><b>'+(item.role==='user'?'You':'My Learn AI')+'</b><div style="white-space:pre-wrap;line-height:1.65;margin-top:6px">'+safeText(item.content)+'</div></div>').join('');
+ box.scrollTop=box.scrollHeight;
+}
+async function sendAssistantMessage(event){
+ event.preventDefault();
+ const input=document.getElementById('assistantInput'),button=document.getElementById('assistantSendButton'),status=document.getElementById('assistantStatus');
+ const message=input.value.trim();if(!message||!currentUser)return;
+ assistantConversation.push({role:'user',content:message});renderAssistantMessages();input.value='';button.disabled=true;button.textContent='Thinking…';status.textContent='Connecting securely to your AI assistant…';
+ try{
+  const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
+  if(sessionError||!sessionData?.session?.access_token)throw new Error('Your sign-in session has expired. Please sign in again.');
+  const result=await supabaseClient.functions.invoke('my-learn-ai-assistant',{body:{message,history:assistantConversation.slice(-12).slice(0,-1),context:{role:currentRole}}});
+  if(result.error)throw new Error(result.error.message||'The AI service could not be reached.');
+  const reply=result.data?.reply;
+  if(!reply)throw new Error(result.data?.error||'The AI service returned an empty response.');
+  assistantConversation.push({role:'assistant',content:reply});renderAssistantMessages();status.textContent='Connected';
+ }catch(error){assistantConversation.push({role:'assistant',content:'I could not get an AI response yet. '+(error.message||'Please try again later.')});renderAssistantMessages();status.textContent='AI connection needs setup';}
+ finally{button.disabled=false;button.textContent='Send message';}
+}
 function showAuthMessage(message, type='error'){
  const box=document.getElementById('authMessage');
  box.className=type==='success'?'auth-success':'auth-error';
@@ -524,7 +566,7 @@ function save(){
  render();
  if(currentUser){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>syncCloudData(false),1800);}
 }
-function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===id));document.getElementById('heading').textContent=({home:'Welcome to My Learn',courses:'Your learning library',time:'Plan your learning time',progress:'Your progress so far',settings:'Settings & backup'})[id];render()}document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===id));document.getElementById('heading').textContent=({home:'Welcome to My Learn',courses:'Your learning library',time:'Plan your learning time',progress:'Your progress so far',settings:'Settings & backup',assistant:'Your AI learning partner'})[id];render()}document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 const qs=[['What is video clipping?',['Turning long videos into short videos','Taking photos','Recording music'],0],['Where do you arrange clips in an editor?',['Export panel','Timeline','Settings'],1],['What does trimming do?',['Adds music','Shortens the start or end','Changes colour'],1],['Where do you import source files in CapCut?',['Media / Import','Export','Settings'],0],['Where do you place footage to edit it?',['Desktop','Timeline','Trash'],1],['What should you do after importing?',['Delete source','Place it on timeline and preview','Close CapCut'],1],['What does splitting do?',['Divides a clip','Exports a file','Adds subtitles'],0],['What makes captions readable?',['Clear, legible text','Tiny font','Low contrast'],0],['What should be clear above music?',['Spoken voice','Random sound','Nothing'],0],['Which is widely used for social video?',['MP4','DOCX','TXT'],0],['What is a portfolio for?',['Showing work samples','Storing passwords','Editing files'],0]];
 
 
