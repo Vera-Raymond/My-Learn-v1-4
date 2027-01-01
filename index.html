@@ -58,7 +58,7 @@
   <div id="authMessage" aria-live="polite"></div>
  </div>
 </section>
-<div class="app auth-locked"><aside class="side"><div class="logo"><span>M</span>My Learn</div><nav class="nav"><button class="active" data-v="home">Overview</button><button data-v="courses">Courses</button><button data-v="time">Timetable</button><button data-v="progress">Progress</button><button data-v="assistant">AI Assistant</button><button data-v="settings">Settings</button></nav></aside>
+<div class="app auth-locked"><aside class="side"><div class="logo"><span>M</span>My Learn</div><nav class="nav"><button class="active" data-v="home">Overview</button><button data-v="courses">Courses</button><button data-v="time">Timetable</button><button data-v="tasks">Tasks & Planner</button><button data-v="progress">Progress</button><button data-v="assistant">AI Assistant</button><button data-v="settings">Settings</button></nav></aside>
 <main class="main"><header class="top"><div><div class="muted">YOUR PERSONAL LEARNING SPACE</div><h1 id="heading">Welcome to My Learn</h1></div><div class="account-strip"><span class="muted" id="today"></span><span class="muted" id="signedInEmail"></span><span class="pill" id="accountRoleBadge">Student</span><span class="muted" id="cloudSyncStatus">Cloud sync: waiting</span><button class="btn secondary" type="button" onclick="syncCloudData(true)">Sync now</button><button class="btn secondary" type="button" onclick="signOutUser()">Sign out</button></div></header>
 <section class="view active" id="home"><div class="hero"><div class="muted" style="color:#d9d3ff">YOUR LEARNING JOURNEY</div><h1>Learn with purpose. Grow with confidence.</h1><p>Plan your study time, complete lessons and unlock new levels as you progress.</p><br><button class="btn white" onclick="go('courses')">Continue learning →</button></div><div class="grid"><div class="card"><div class="muted">Courses</div><div class="num" id="courseCount">1</div><div class="muted">In your library</div></div><div class="card"><div class="muted">Lessons completed</div><div class="num" id="doneNum">0</div><div class="muted">Keep it up</div></div><div class="card"><div class="muted">Course progress</div><div class="num" id="pctNum">0%</div><div class="muted">Current course</div></div><div class="card"><div class="muted">Study sessions</div><div class="num" id="sessNum">0</div><div class="muted">In your timetable</div></div></div><div class="two"><div class="card"><h3>Continue your course</h3><b>Video Clipping</b><div class="muted">Beginner to freelance-ready</div><div class="progress"><span id="bar" style="width:0%"></span></div><div class="muted" id="courseSummary"></div></div><div class="card"><h3>Next study session</h3><div id="nextSession" class="empty">No sessions planned yet.</div></div></div><div class="card" style="margin-top:15px"><h3>Your learning path</h3><div id="homeLessons"></div></div></section>
 <section class="view" id="courses"><h2>My Courses</h2>
@@ -188,6 +188,7 @@
 <div class="card" style="margin-top:15px"><h3>Lesson assessment</h3><div class="muted">Pass mark: <b id="passLabel">80%</b>. Complete the current lesson, then pass its quiz to unlock the next lesson.</div><div id="quiz"></div></div>
 <div class="card" style="margin-top:15px"><h3>Level completion assessment</h3><p class="muted">After passing every lesson quiz in a level, take that level's final assessment to unlock the next level.</p><div id="levelQuiz"></div></div><div class="card" style="margin-top:15px"><h3>Build your own final-assessment questions</h3><p class="muted">Add questions for this course. Once you have added at least three questions for a level, those questions will be used for that level’s final assessment instead of the built-in questions.</p><form id="customQuestionForm" onsubmit="addCustomQuestion(event)"><div class="field"><label>Learning level</label><select id="customQuestionLevel"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></div><div class="field"><label>Question</label><input id="customQuestionText" required maxlength="240" placeholder="Enter your question"></div><div class="formgrid"><div class="field"><label>Option A</label><input id="customOption0" required maxlength="120"></div><div class="field"><label>Option B</label><input id="customOption1" required maxlength="120"></div><div class="field"><label>Option C</label><input id="customOption2" required maxlength="120"></div><div class="field"><label>Correct answer</label><select id="customCorrect"><option value="0">Option A</option><option value="1">Option B</option><option value="2">Option C</option></select></div></div><button class="btn">Add assessment question</button></form><div id="customQuestionList"></div></div></section>
 <section class="view" id="time"><h2>My Timetable</h2><div class="two"><div class="card"><h3>Add a study session</h3><form id="sessionForm"><div class="field"><label>What will you study?</label><input id="stitle" required placeholder="e.g. CapCut practice"></div><div class="formgrid"><div class="field"><label>Date</label><input type="date" id="sdate" required></div><div class="field"><label>Start time</label><input type="time" id="stime" required></div></div><div class="field"><label>Duration</label><select id="duration"><option>30</option><option>45</option><option selected>60</option><option>90</option><option>120</option></select></div><button class="btn">Save session</button></form></div><div class="card"><h3>Build a routine</h3><p class="muted">A good starting point is 45–60 minutes per session, four or five days each week.</p><div class="notice">Tip: choose a time you can realistically protect from distractions.</div></div></div><div class="card" style="margin-top:15px"><h3>Planned sessions</h3><div id="sessions"></div></div></section>
+<section class="view" id="tasks"><h2>My Tasks & Personal Planner</h2><div class="two"><div class="card"><h3>Add a task</h3><form id="taskForm" onsubmit="addPlannerTask(event)"><div class="field"><label for="taskTitle">What needs to be done?</label><input id="taskTitle" maxlength="140" required placeholder="e.g. Practise CapCut transitions"></div><div class="formgrid"><div class="field"><label for="taskDueDate">Due date</label><input id="taskDueDate" type="date" required></div><div class="field"><label for="taskPriority">Priority</label><select id="taskPriority"><option value="Normal">Normal</option><option value="High">High</option><option value="Low">Low</option></select></div></div><div class="field"><label for="taskDetails">Notes (optional)</label><textarea id="taskDetails" rows="2" maxlength="500" placeholder="Add useful details or next steps"></textarea></div><button class="btn" type="submit">Add task</button></form></div><div class="card"><h3>Your task overview</h3><div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div><div class="muted">To do</div><div class="num" id="taskOpenCount">0</div></div><div><div class="muted">Completed</div><div class="num" id="taskDoneCount">0</div></div></div><p class="muted">Keep your next steps clear, set realistic deadlines and mark tasks complete as you go.</p></div></div><div class="card" style="margin-top:15px"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h3>My task list</h3><select id="taskFilter" aria-label="Filter tasks" onchange="renderPlannerTasks()"><option value="all">All tasks</option><option value="open">To do</option><option value="done">Completed</option></select></div><div id="plannerTaskList"></div></div></section>
 <section class="view" id="progress"><h2>My Progress & Analytics</h2><div class="grid"><div class="card"><div class="muted">Lessons completed</div><div class="num" id="pDone">0</div></div><div class="card"><div class="muted">Assessments passed</div><div class="num" id="pPassed">0</div></div><div class="card"><div class="muted">Best score</div><div class="num" id="pBest">—</div></div><div class="card"><div class="muted">Completion</div><div class="num" id="pPct">0%</div></div></div><div class="card"><h3>Course completion</h3><div class="progress"><span id="pBar"></span></div><p class="muted" id="pMessage"></p></div>
 <div class="card" style="margin-top:15px"><h3>Study streak & achievements</h3>
  <div class="grid" style="grid-template-columns:repeat(2,minmax(0,1fr))">
@@ -312,6 +313,7 @@ function startAuthenticatedApp(){
 }
 async function activateUser(session){
  currentUser=session.user;
+ d.tasks=Array.isArray(d.tasks)?d.tasks:[];
  const userKey='my-learn-data-v1-'+currentUser.id;
  const legacyKey='my-learn-data-v1';
  if(!localStorage.getItem(userKey) && !localStorage.getItem('my-learn-legacy-migrated')){
@@ -439,6 +441,7 @@ function read(){
   let data=JSON.parse(localStorage.getItem(KEY));
   if(!data)data=JSON.parse(JSON.stringify(initial));
   data.sessions=Array.isArray(data.sessions)?data.sessions:[];
+  data.tasks=Array.isArray(data.tasks)?data.tasks:[];
   data.enrollments=Array.isArray(data.enrollments)?data.enrollments:[];
   data.pass=Number(data.pass)||80;
 
@@ -586,7 +589,7 @@ function save(){
  render();
  if(currentUser){clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>syncCloudData(false),1800);}
 }
-function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===id));document.getElementById('heading').textContent=({home:'Welcome to My Learn',courses:'Your learning library',time:'Plan your learning time',progress:'Your progress so far',settings:'Settings & backup',assistant:'Your AI learning partner'})[id];render()}document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
+function go(id){document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===id));document.querySelectorAll('.nav button').forEach(b=>b.classList.toggle('active',b.dataset.v===id));document.getElementById('heading').textContent=({home:'Welcome to My Learn',courses:'Your learning library',time:'Plan your learning time',tasks:'Your personal task planner',progress:'Your progress so far',settings:'Settings & backup',assistant:'Your AI learning partner'})[id];render()}document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>go(b.dataset.v));
 const qs=[['What is video clipping?',['Turning long videos into short videos','Taking photos','Recording music'],0],['Where do you arrange clips in an editor?',['Export panel','Timeline','Settings'],1],['What does trimming do?',['Adds music','Shortens the start or end','Changes colour'],1],['Where do you import source files in CapCut?',['Media / Import','Export','Settings'],0],['Where do you place footage to edit it?',['Desktop','Timeline','Trash'],1],['What should you do after importing?',['Delete source','Place it on timeline and preview','Close CapCut'],1],['What does splitting do?',['Divides a clip','Exports a file','Adds subtitles'],0],['What makes captions readable?',['Clear, legible text','Tiny font','Low contrast'],0],['What should be clear above music?',['Spoken voice','Random sound','Nothing'],0],['Which is widely used for social video?',['MP4','DOCX','TXT'],0],['What is a portfolio for?',['Showing work samples','Storing passwords','Editing files'],0]];
 
 
@@ -1094,6 +1097,7 @@ function markExerciseCompleted(index){
 }
 
 function render(){
+ d.tasks=Array.isArray(d.tasks)?d.tasks:[];
  d.levelAssessments=d.levelAssessments||{};
  refreshUnlocks();
  let n=d.lessons.filter(x=>x.done).length;
@@ -1216,8 +1220,46 @@ ${l.exercise?`<button onclick="markExerciseCompleted(${i})">${l.exerciseComplete
  if(['Beginner','Intermediate','Advanced'].every(level=>d.levelAssessments[level]&&d.levelAssessments[level].pass))achievements.push('👑 Course mastery');
  document.getElementById('achievementList').innerHTML=achievements.length?achievements.map(x=>`<div class="pill" style="display:inline-block;margin:4px">${x}</div>`).join(''):'Complete lessons and study on consecutive days to earn your first achievements.';document.getElementById('name').value=d.name;document.getElementById('pass').value=d.pass;const levelBox=document.getElementById('levelAnalytics');const levels=['Beginner','Intermediate','Advanced'];levelBox.innerHTML=levels.map(level=>{const items=d.lessons.filter(l=>l.level===level);const done=items.filter(l=>l.done).length;const pct=items.length?Math.round(done/items.length*100):0;const assessment=d.levelAssessments[level];return `<div class="analytics-row"><b>${level}</b><div class="analytics-track"><span style="width:${pct}%"></span></div><span>${pct}%</span></div><div class="muted">${done}/${items.length} lessons · Final assessment: ${assessment&&assessment.pass?'Passed':assessment?'Attempted':'Not passed'}</div>`;}).join('');const allPassed=levels.every(level=>d.levelAssessments[level]&&d.levelAssessments[level].pass);document.getElementById('certificateArea').innerHTML=allPassed?`<div class="certificate"><div class="muted">COURSE COMPLETED</div><h2>Congratulations!</h2><p>You have passed all three learning levels in <b>${safeText(active.title)}</b>.</p><button class="btn" onclick="printCertificate()">Create / Print Certificate</button></div>`:'<div class="notice">Your certificate will become available after you pass the Beginner, Intermediate and Advanced final assessments.</div>';
  const certInfo=document.getElementById('certificateIdInfo');
- if(certInfo)certInfo.textContent=allPassed&&active.certificateId?'Certificate ID: '+active.certificateId:'A unique certificate ID will be created when you generate your certificate.';renderCustomQuestions();const reminder=document.getElementById('reminderStatus');if(reminder&&d.remindersEnabled)reminder.textContent='Browser reminders are enabled. Keep My Learn open to receive timetable reminders.';}
+ if(certInfo)certInfo.textContent=allPassed&&active.certificateId?'Certificate ID: '+active.certificateId:'A unique certificate ID will be created when you generate your certificate.';renderCustomQuestions();const reminder=document.getElementById('reminderStatus');if(reminder&&d.remindersEnabled)reminder.textContent='Browser reminders are enabled. Keep My Learn open to receive timetable reminders.';renderPlannerTasks();}
 
+function renderPlannerTasks(){
+ const list=document.getElementById('plannerTaskList');
+ if(!list)return;
+ const tasks=Array.isArray(d.tasks)?d.tasks:[];
+ const filter=document.getElementById('taskFilter')?.value||'all';
+ const visible=tasks.filter(task=>filter==='all'||(filter==='done'?task.done:!task.done)).sort((a,b)=>(a.done-b.done)||String(a.dueDate||'').localeCompare(String(b.dueDate||'')));
+ const today=localDateKey();
+ const open=tasks.filter(task=>!task.done).length;
+ const done=tasks.filter(task=>task.done).length;
+ document.getElementById('taskOpenCount').textContent=open;
+ document.getElementById('taskDoneCount').textContent=done;
+ list.innerHTML=visible.length?visible.map(task=>{
+  const overdue=!task.done&&task.dueDate&&task.dueDate<today;
+  return '<div class="session" style="align-items:flex-start;gap:12px;margin:10px 0"><div style="flex:1;min-width:0"><b style="'+(task.done?'text-decoration:line-through;opacity:.65':'')+'">'+safeText(task.title)+'</b><div class="muted">'+(task.dueDate?'Due '+safeText(task.dueDate):'No due date')+' · '+safeText(task.priority||'Normal')+(overdue?' · OVERDUE':'')+'</div>'+(task.notes?'<div style="white-space:pre-wrap;margin-top:6px">'+safeText(task.notes)+'</div>':'')+'</div><button class="btn secondary" type="button" onclick="togglePlannerTask(\''+safeText(task.id)+'\')">'+(task.done?'Reopen':'Complete')+'</button><button class="btn secondary" type="button" onclick="deletePlannerTask(\''+safeText(task.id)+'\')">Delete</button></div>';
+ }).join(''):'<div class="empty">'+(filter==='done'?'No completed tasks yet.':filter==='open'?'You have no outstanding tasks.':'Your task list is empty. Add your first task above.')+'</div>';
+}
+function addPlannerTask(event){
+ event.preventDefault();
+ const title=document.getElementById('taskTitle').value.trim();
+ if(!title)return;
+ d.tasks=Array.isArray(d.tasks)?d.tasks:[];
+ d.tasks.push({id:'task-'+Date.now(),title,dueDate:document.getElementById('taskDueDate').value,priority:document.getElementById('taskPriority').value,notes:document.getElementById('taskDetails').value.trim(),done:false,createdAt:new Date().toISOString()});
+ event.target.reset();
+ document.getElementById('taskDueDate').value=localDateKey();
+ save();
+}
+function togglePlannerTask(id){
+ const task=(d.tasks||[]).find(item=>item.id===id);
+ if(!task)return;
+ task.done=!task.done;
+ if(task.done)task.completedAt=new Date().toISOString();else delete task.completedAt;
+ save();
+}
+function deletePlannerTask(id){
+ if(!confirm('Delete this task?'))return;
+ d.tasks=(d.tasks||[]).filter(item=>item.id!==id);
+ save();
+}
 function searchLessons(){
  const searchText=document.getElementById('lessonSearch').value.toLowerCase().trim();
  const selectedCategory=document.getElementById('lessonCategoryFilter').value;
