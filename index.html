@@ -272,8 +272,8 @@ function renderTeacherMaterials(){
  if(!list)return;
  const items=Array.isArray(d.courseMaterials)?d.courseMaterials:[];
  list.innerHTML=items.length?items.slice().reverse().map(item=>{
-  const textFile=['TXT','MD'].includes(item.type);
-  const actionButtons=textFile?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn secondary" type="button" onclick="generateFromTeacherMaterial(\\''+safeText(item.id)+'\\',\\'lesson_material\\')">Generate lesson materials</button><button class="btn secondary" type="button" onclick="generateFromTeacherMaterial(\\''+safeText(item.id)+'\\',\\'course_outline\\')">Build course outline</button><button class="btn secondary" type="button" onclick="generateFromTeacherMaterial(\\''+safeText(item.id)+'\\',\\'assessment\\')">Create quiz questions</button></div>':'<div class="muted" style="margin-top:6px">Automatic reading for this document format is coming next.</div>';
+  const extractable=['TXT','MD','PDF','DOCX','PPTX'].includes(item.type);
+  const actionButtons=extractable?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn secondary" type="button" onclick="generateFromTeacherMaterial(\\''+safeText(item.id)+'\\',\\'lesson_material\\')">Generate lesson materials</button><button class="btn secondary" type="button" onclick="generateFromTeacherMaterial(\\''+safeText(item.id)+'\\',\\'course_outline\\')">Build course outline</button><button class="btn secondary" type="button" onclick="generateFromTeacherMaterial(\\''+safeText(item.id)+'\\',\\'assessment\\')">Create quiz questions</button></div>':'<div class="muted" style="margin-top:6px">This legacy format can be stored, but automatic text extraction is not available yet.</div>';
   return '<div class="session" style="align-items:flex-start;gap:10px"><div style="flex:1;min-width:0"><b>'+safeText(item.title||item.fileName)+'</b><div class="muted">'+safeText(item.fileName)+' · '+safeText(item.type||'Document')+' · '+safeText(item.uploadedAt?new Date(item.uploadedAt).toLocaleString():'')+'</div>'+actionButtons+'</div><button class="btn secondary" type="button" onclick="removeTeacherMaterial(\\''+safeText(item.id)+'\\')">Remove</button></div>';
  }).join(''):'<div class="empty">No materials uploaded yet.</div>';
 }
@@ -321,17 +321,61 @@ async function uploadTeacherMaterial(createOutline=false){
   status.textContent=message.includes('Bucket not found')||message.includes('not found')?'The private course-materials storage bucket has not been created yet. Follow the setup instructions in MY_LEARN_AI_SETUP.md.':'Upload failed: '+message;
  }
 }
+const teacherScriptPromises={};
+function loadTeacherScript(url,key){
+ if(window[key])return Promise.resolve(window[key]);
+ if(teacherScriptPromises[key])return teacherScriptPromises[key];
+ teacherScriptPromises[key]=new Promise((resolve,reject)=>{
+  const script=document.createElement('script');script.src=url;script.async=true;
+  script.onload=()=>window[key]?resolve(window[key]):reject(new Error('Document reader did not initialise.'));
+  script.onerror=()=>reject(new Error('Could not load the document-reading library. Check your internet connection and try again.'));
+  document.head.appendChild(script);
+ });
+ return teacherScriptPromises[key];
+}
+async function extractTeacherDocumentText(file,type){
+ if(type==='TXT'||type==='MD')return (await file.text()).slice(0,6000);
+ const buffer=await file.arrayBuffer();
+ if(type==='PDF'){
+  const pdfjs=await loadTeacherScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js','pdfjsLib');
+  pdfjs.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  const pdf=await pdfjs.getDocument({data:new Uint8Array(buffer)}).promise;
+  const pages=[];
+  for(let pageNo=1;pageNo<=Math.min(pdf.numPages,35);pageNo++){
+   const page=await pdf.getPage(pageNo),content=await page.getTextContent();
+   pages.push(content.items.map(item=>item.str||'').join(' '));
+  }
+  return pages.join('\\n').slice(0,6000);
+ }
+ if(type==='DOCX'){
+  const mammoth=await loadTeacherScript('https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js','mammoth');
+  const result=await mammoth.extractRawText({arrayBuffer:buffer});
+  return (result.value||'').slice(0,6000);
+ }
+ if(type==='PPTX'){
+  const JSZip=await loadTeacherScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','JSZip');
+  const zip=await JSZip.loadAsync(buffer);
+  const slideNames=Object.keys(zip.files).filter(name=>/^ppt\\/slides\\/slide\\d+\\.xml$/.test(name)).sort((a,b)=>Number(a.match(/slide(\\d+)/)[1])-Number(b.match(/slide(\\d+)/)[1]));
+  const slides=[];
+  for(const name of slideNames.slice(0,50)){
+   const xml=await zip.files[name].async('text');
+   const doc=new DOMParser().parseFromString(xml,'application/xml');
+   slides.push(Array.from(doc.getElementsByTagName('a:t')).map(node=>node.textContent||'').join(' '));
+  }
+  return slides.join('\\n\\n').slice(0,6000);
+ }
+ throw new Error('Automatic reading is not available for this file format yet. Please use PDF, DOCX, PPTX, TXT or Markdown.');
+}
 async function generateFromTeacherMaterial(id,kind){
  const status=document.getElementById('teacherMaterialStatus');
  const item=(d.courseMaterials||[]).find(material=>material.id===id);
  if(currentRole!=='instructor'||!currentUser||!item){status.textContent='Please sign in with the instructor account that owns this material.';return;}
- if(!['TXT','MD'].includes(item.type)){status.textContent='This file format is not yet supported for text extraction.';return;}
- status.textContent='Reading your private document…';
+ status.textContent='Downloading and reading your private document…';
  try{
   const {data,error}=await supabaseClient.storage.from('course-materials').download(item.storagePath);
   if(error)throw error;
-  const source=(await data.text()).slice(0,6500);
-  if(!source.trim())throw new Error('This document appears to be empty.');
+  const source=await extractTeacherDocumentText(data,item.type);
+  if(!source.trim())throw new Error('No readable text was found. This may be a scanned PDF or a document containing only images. OCR support is a future improvement.');
   const tasks={
    lesson_material:'Create complete teaching-ready lesson materials from the supplied document. Organise the content into logical lessons. For each lesson include a title, learning objectives, detailed beginner-friendly notes, key terms, worked examples, practical activity, recap and five assessment questions with answers. Clearly distinguish source content from your own suggested additions. Do not invent facts or citations.',
    course_outline:'Create a detailed editable course outline from the supplied document. Identify the intended learners, prerequisites, learning outcomes, modules, lessons in a sensible sequence, practical activities and assessment plan. Suggest additional research topics and resources to verify. Clearly label all suggestions and do not invent citations.',
@@ -342,10 +386,10 @@ async function generateFromTeacherMaterial(id,kind){
   assistantConversation.push({role:'user',content:'Please '+(kind==='assessment'?'create quiz questions':kind==='course_outline'?'build a course outline':'generate lesson materials')+' from my uploaded material: '+item.fileName});
   renderAssistantMessages();
   document.getElementById('assistantInput').value=prompt;
-  status.textContent='Document loaded. Sending it to My Learn AI…';
+  status.textContent='Document extracted. Sending its text securely to My Learn AI…';
   go('assistant');
   document.getElementById('assistantForm').requestSubmit();
- }catch(error){status.textContent='Could not read this material: '+(error?.message||'Unknown error');}
+ }catch(error){status.textContent='Could not process this material: '+(error?.message||'Unknown error');}
 }
 async function removeTeacherMaterial(id){
  const item=(d.courseMaterials||[]).find(material=>material.id===id);
