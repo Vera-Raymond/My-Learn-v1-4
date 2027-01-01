@@ -103,3 +103,16 @@ using (
 ```
 
 The app currently accepts TXT, Markdown, PDF, DOC, DOCX, PPT and PPTX uploads up to 15 MB. The current in-app automatic outline workflow can read TXT and Markdown only. PDF/Word/PowerPoint extraction, malware scanning, and teacher-to-student course publishing are not implemented yet; do not treat an uploaded file as processed course content until those steps are built and tested. The browser stores a small local metadata record; the actual file remains in private Supabase Storage.
+
+
+## Document text extraction in the teacher library
+
+The browser-side course-material workflow now attempts text extraction for:
+- PDF files using PDF.js (up to 35 pages per document).
+- DOCX files using Mammoth.
+- PPTX files using JSZip and PowerPoint slide text XML.
+- TXT and Markdown files using the browser's text reader.
+
+Only extracted text (up to 6,000 characters) is sent to the authenticated My Learn AI Edge Function. The original file remains in private Supabase Storage. The document-reading libraries are loaded from cdnjs when needed; a network connection is required.
+
+Limitations: scanned/image-only PDFs need OCR, which is not included. Legacy DOC and PPT binary formats can be stored but are not extracted by this reader. Large documents are truncated to the stated page/character limits. Teachers must review generated output, and should only upload materials they have rights to use. The extracted document text is sent to the configured AI provider for processing; do not upload confidential or sensitive documents unless the appropriate privacy and data-processing arrangements are in place.
