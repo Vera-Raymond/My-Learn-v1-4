@@ -201,11 +201,11 @@
  <div class="card" style="margin-top:15px">
   <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap"><div><h2 style="margin:0">Ask My Learn AI</h2><div class="muted">Your messages are sent securely for an AI response.</div></div><span class="pill">Student & Teacher support</span></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin:16px 0">
-   <button class="btn secondary" type="button" onclick="assistantPrompt('Explain a difficult topic to me in simple steps, with examples.')">Explain a topic</button>
-   <button class="btn secondary" type="button" onclick="assistantPrompt('Create a realistic 7-day study plan for my learning goals.')">Create study plan</button>
-   <button class="btn secondary" type="button" onclick="assistantPrompt('Quiz me on a topic and ask one question at a time.')">Quiz me</button>
-   <button class="btn secondary" type="button" onclick="assistantPrompt('Help me plan a lesson as a teacher, including objectives and activities.')">Prepare a lesson</button>
-   <button class="btn secondary" type="button" onclick="assistantPrompt('Help me research a topic and suggest reliable sources to verify.')">Research guidance</button>
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Explain a difficult topic to me in simple steps, with examples.','tutor')">Explain a topic</button>
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Create a realistic 7-day study plan for my learning goals.','personal_assistant')">Create study plan</button>
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Quiz me on a topic and ask one question at a time.','tutor')">Quiz me</button>
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Help me plan a lesson as a teacher, including objectives and activities.','course_outline')">Prepare a lesson</button>
+   <button class="btn secondary" type="button" onclick="assistantPrompt('Help me research a topic and suggest reliable sources to verify.','research')">Research guidance</button>
   </div>
   <div id="assistantMessages" aria-live="polite" style="min-height:180px;max-height:440px;overflow:auto;background:#faf9ff;border:1px solid #e8e3ff;border-radius:12px;padding:14px"><div class="empty">Hello! I can help you learn, teach, plan and organise your work. What would you like help with today?</div></div>
   <form id="assistantForm" onsubmit="sendAssistantMessage(event)" style="margin-top:14px">
@@ -242,7 +242,8 @@ let studentCloudEnrollments = [];
 let handlingPaystackReturn = false;
 
 let assistantConversation=[];
-function assistantPrompt(prompt){const input=document.getElementById('assistantInput');input.value=prompt;input.focus();}
+let assistantMode='tutor';
+function assistantPrompt(prompt,mode='tutor'){assistantMode=mode;const input=document.getElementById('assistantInput');input.value=prompt;input.focus();}
 function renderAssistantMessages(){
  const box=document.getElementById('assistantMessages');
  box.innerHTML=assistantConversation.map(item=>'<div style="margin:10px 0;padding:12px;border-radius:10px;background:'+(item.role==='user'?'#eeeaff':'#fff')+';border:1px solid #e8e3ff"><b>'+(item.role==='user'?'You':'My Learn AI')+'</b><div style="white-space:pre-wrap;line-height:1.65;margin-top:6px">'+safeText(item.content)+'</div></div>').join('');
@@ -256,7 +257,7 @@ async function sendAssistantMessage(event){
  try{
   const {data:sessionData,error:sessionError}=await supabaseClient.auth.getSession();
   if(sessionError||!sessionData?.session?.access_token)throw new Error('Your sign-in session has expired. Please sign in again.');
-  const result=await supabaseClient.functions.invoke('my-learn-ai-assistant',{body:{message,history:assistantConversation.slice(-12).slice(0,-1),context:{role:currentRole}}});
+  const result=await supabaseClient.functions.invoke('my-learn-ai',{body:{message,mode:assistantMode,history:assistantConversation.slice(-10).slice(0,-1)}});
   if(result.error)throw new Error(result.error.message||'The AI service could not be reached.');
   const reply=result.data?.reply;
   if(!reply)throw new Error(result.data?.error||'The AI service returned an empty response.');
