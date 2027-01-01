@@ -404,7 +404,7 @@ async function removeTeacherMaterial(id){
 function assistantPrompt(prompt,mode='tutor'){assistantMode=mode;const input=document.getElementById('assistantInput');input.value=prompt;input.focus();}
 function renderAssistantMessages(){
  const box=document.getElementById('assistantMessages');
- box.innerHTML=assistantConversation.map(item=>'<div style="margin:10px 0;padding:12px;border-radius:10px;background:'+(item.role==='user'?'#eeeaff':'#fff')+';border:1px solid #e8e3ff"><b>'+(item.role==='user'?'You':'My Learn AI')+'</b><div style="white-space:pre-wrap;line-height:1.65;margin-top:6px">'+safeText(item.content)+'</div></div>').join('');
+ box.innerHTML=assistantConversation.map((item,index)=>'<div style="margin:10px 0;padding:12px;border-radius:10px;background:'+(item.role==='user'?'#eeeaff':'#fff')+';border:1px solid #e8e3ff"><b>'+(item.role==='user'?'You':'My Learn AI')+'</b><div style="white-space:pre-wrap;line-height:1.65;margin-top:6px">'+safeText(item.content)+'</div>'+(item.role==='assistant'&&['course_outline','lesson_material'].includes(item.generatedMode)?'<div style="margin-top:12px"><button class="btn secondary" type="button" onclick="saveAssistantDraftAsCourse('+index+')">Save as My Learn course</button></div>':'')+'</div>').join('');
  box.scrollTop=box.scrollHeight;
 }
 async function sendAssistantMessage(event){
@@ -419,9 +419,47 @@ async function sendAssistantMessage(event){
   if(result.error)throw new Error(result.error.message||'The AI service could not be reached.');
   const reply=result.data?.reply;
   if(!reply)throw new Error(result.data?.error||'The AI service returned an empty response.');
-  assistantConversation.push({role:'assistant',content:reply});renderAssistantMessages();status.textContent='Connected';
+  assistantConversation.push({role:'assistant',content:reply,generatedMode:assistantMode});renderAssistantMessages();status.textContent='Connected';
  }catch(error){assistantConversation.push({role:'assistant',content:'I could not get an AI response yet. '+(error.message||'Please try again later.')});renderAssistantMessages();status.textContent='AI connection needs setup';}
  finally{button.disabled=false;button.textContent='Send message';}
+}
+function saveAssistantDraftAsCourse(messageIndex){
+ const draft=assistantConversation[messageIndex];
+ if(!draft||draft.role!=='assistant'||!['course_outline','lesson_material'].includes(draft.generatedMode))return;
+ if(currentRole!=='instructor'){alert('Sign in with an instructor account to create a course from AI material.');return;}
+ const defaultTitle=draft.content.split('\\n').map(line=>line.replace(/^#+\\s*/,'').trim()).find(line=>line.length>3&&line.length<90)||'AI-generated course';
+ const title=prompt('Review and enter a course title:',defaultTitle.slice(0,80));
+ if(title===null||!title.trim())return;
+ const description='AI-assisted draft created in My Learn. Please review all lesson content and suggested resources before publishing.';
+ const headingPattern=/^#{1,3}\\s+(.+)$/gm;
+ const matches=[...draft.content.matchAll(headingPattern)];
+ let sections=[];
+ if(matches.length){
+  for(let i=0;i<matches.length;i++){
+   const heading=matches[i][1].trim();
+   const bodyStart=matches[i].index+matches[i][0].length;
+   const bodyEnd=i+1<matches.length?matches[i+1].index:draft.content.length;
+   const body=draft.content.slice(bodyStart,bodyEnd).trim();
+   if(body.length>80)sections.push({title:heading.replace(/^(Lesson|Module)\\s+\\d+[:.\\-]?\\s*/i,''),body});
+  }
+ }
+ if(!sections.length)sections=[{title:'AI-generated lesson draft',body:draft.content}];
+ sections=sections.slice(0,30);
+ const course={
+  id:'course-ai-'+Date.now(),title:title.trim(),description,is_free:true,price:0,
+  lessons:sections.map((section,index)=>({t:section.title.slice(0,100)||'Lesson '+(index+1),d:'AI-generated draft lesson. Review before publishing.',level:'Beginner',category:'General Lesson',resource:'',reading:section.body,exercise:'Review the lesson notes and write a short summary of the key ideas.',video:'',done:false,open:index===0})),
+  scores:{},levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]},aiDraft:true
+ };
+ d.courses=Array.isArray(d.courses)?d.courses:[];
+ d.courses.push(course);
+ d.activeCourseId=course.id;
+ d.lessons=course.lessons;
+ d.scores=course.scores;
+ d.levelAssessments=course.levelAssessments;
+ d.customQuestions=course.customQuestions;
+ save();
+ go('courses');
+ alert('Your AI course draft has been saved with '+sections.length+' lesson(s). Review and edit every lesson before publishing.');
 }
 function launchCourseBuilder(event){
  event.preventDefault();
