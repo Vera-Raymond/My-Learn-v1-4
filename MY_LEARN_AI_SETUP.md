@@ -116,3 +116,23 @@ The browser-side course-material workflow now attempts text extraction for:
 Only extracted text (up to 6,000 characters) is sent to the authenticated My Learn AI Edge Function. The original file remains in private Supabase Storage. The document-reading libraries are loaded from cdnjs when needed; a network connection is required.
 
 Limitations: scanned/image-only PDFs need OCR, which is not included. Legacy DOC and PPT binary formats can be stored but are not extracted by this reader. Large documents are truncated to the stated page/character limits. Teachers must review generated output, and should only upload materials they have rights to use. The extracted document text is sent to the configured AI provider for processing; do not upload confidential or sensitive documents unless the appropriate privacy and data-processing arrangements are in place.
+
+
+## Global My Learn platform roadmap
+
+The next implementation stages are deliberately separated so existing course, enrolment and payment records remain intact.
+
+1. **Identity and roles:** support learner, teacher, and combined learner/teacher capabilities using explicit role permissions. This requires reviewing the live profiles schema and row-level security before changing account roles.
+2. **Course creator:** upload and privately store teacher-owned source files; extract supported text; generate editable course outlines, lessons, learning objectives, reading materials and assessments; require teacher review before publishing.
+3. **Global course marketplace:** publish approved courses, browse and search by subject, language, level and price, and enrol through existing access/payment rules.
+4. **AI learning assistant:** connect the existing secure Edge Function, add usage limits and clear service status, and support tutoring, study planning, course drafting and research guidance.
+5. **Student workspace:** connect tasks, study sessions, progress and reminders to a reliable account-backed sync model, then add calendar and notification integrations with user consent.
+6. **International access and accessibility:** improve translations, captions, keyboard navigation, screen-reader support and mobile layouts.
+7. **Production readiness:** add moderation/reporting, teacher verification options, copyright controls, privacy controls, backups, observability, rate limits and security testing.
+
+## Current readiness notes
+
+- The AI assistant interface and secure Edge Function source exist in this branch. Live AI requires the Edge Function to be deployed and the provider secret configured.
+- The teacher material interface and private-storage integration exist. The private course-materials bucket and its policies must be configured before uploads can succeed.
+- This roadmap is not a claim that the listed future stages are already complete. Implement and test each stage independently before deploying it to the public main branch.
+- Do not alter the legacy V1.3 app, existing Supabase course rows, existing student progress, enrolments, or Paystack/payment records as part of this roadmap.
