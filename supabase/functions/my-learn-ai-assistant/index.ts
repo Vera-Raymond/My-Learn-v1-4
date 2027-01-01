@@ -5,7 +5,7 @@ const allowedOrigins = new Set([
   "http://127.0.0.1:8000",
 ]);
 function cors(origin: string | null) {
-  const permitted = origin && allowedOrigins.has(origin) ? origin : "https://vera-raymond.github.io";
+  const permitted = origin && allowedOrigins.has(origin) ? origin : "";
   return {
     "Access-Control-Allow-Origin": permitted,
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -20,7 +20,8 @@ function json(body: unknown, status: number, headers: Record<string,string>) {
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get("origin");
   const headers = cors(origin);
-  if (req.method === "OPTIONS") return new Response("ok", { headers });
+  if (req.method === "OPTIONS") return origin && !allowedOrigins.has(origin) ? new Response("Forbidden", { status: 403 }) : new Response("ok", { headers });
+  if (origin && !allowedOrigins.has(origin)) return json({ error: "Origin not allowed." }, 403, headers);
   if (req.method !== "POST") return json({ error: "Method not allowed." }, 405, headers);
 
   const supabaseUrl = Deno.env.get("SUPABASE_URL");
@@ -54,7 +55,7 @@ Deno.serve(async (req: Request) => {
       method: "POST",
       headers: { Authorization: "Bearer " + openaiKey, "Content-Type": "application/json" },
       body: JSON.stringify({
-        model: Deno.env.get("OPENAI_MODEL") || "gpt-6.3-astra",
+        model: Deno.env.get("OPENAI_MODEL") || "gpt-4.1",
         instructions,
         input: [...history, { role: "user", content: message }],
         max_output_tokens: 1200,
