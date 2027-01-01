@@ -32,7 +32,7 @@ In the Supabase dashboard for project `vyyjgrdfrkiafxpddlar`:
 2. Create a function named `my-learn-ai`.
 3. Copy the code from `supabase/functions/my-learn-ai/index.ts` into its editor and deploy.
 4. Open **Edge Function Secrets** and add `OPENAI_API_KEY` with your own OpenAI API key.
-5. Optionally add `OPENAI_MODEL` to choose a model available to your API project. The function default is `gpt-6.3-astra`.
+5. Optionally add `OPENAI_MODEL` to choose a model available to your API project. The function default is `gpt-4.1`.
 6. Do not paste the API key into GitHub, the website, chat, or any browser field.
 
 The function uses the Supabase project URL and publishable/anon key supplied by the Edge Functions runtime to validate the user's session.
