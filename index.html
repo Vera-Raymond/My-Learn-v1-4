@@ -271,7 +271,11 @@ function renderTeacherMaterials(){
  const list=document.getElementById('teacherMaterialList');
  if(!list)return;
  const items=Array.isArray(d.courseMaterials)?d.courseMaterials:[];
- list.innerHTML=items.length?items.slice().reverse().map(item=>'<div class="session" style="align-items:flex-start;gap:10px"><div style="flex:1;min-width:0"><b>'+safeText(item.title||item.fileName)+'</b><div class="muted">'+safeText(item.fileName)+' · '+safeText(item.type||'Document')+' · '+safeText(item.uploadedAt?new Date(item.uploadedAt).toLocaleString():'')+'</div></div><button class="btn secondary" type="button" onclick="removeTeacherMaterial(\''+safeText(item.id)+'\')">Remove record</button></div>').join(''):'<div class="empty">No materials uploaded yet.</div>';
+ list.innerHTML=items.length?items.slice().reverse().map(item=>{
+  const textFile=['TXT','MD'].includes(item.type);
+  const actionButtons=textFile?'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button class="btn secondary" type="button" onclick="generateFromTeacherMaterial(\\''+safeText(item.id)+'\\',\\'lesson_material\\')">Generate lesson materials</button><button class="btn secondary" type="button" onclick="generateFromTeacherMaterial(\\''+safeText(item.id)+'\\',\\'course_outline\\')">Build course outline</button><button class="btn secondary" type="button" onclick="generateFromTeacherMaterial(\\''+safeText(item.id)+'\\',\\'assessment\\')">Create quiz questions</button></div>':'<div class="muted" style="margin-top:6px">Automatic reading for this document format is coming next.</div>';
+  return '<div class="session" style="align-items:flex-start;gap:10px"><div style="flex:1;min-width:0"><b>'+safeText(item.title||item.fileName)+'</b><div class="muted">'+safeText(item.fileName)+' · '+safeText(item.type||'Document')+' · '+safeText(item.uploadedAt?new Date(item.uploadedAt).toLocaleString():'')+'</div>'+actionButtons+'</div><button class="btn secondary" type="button" onclick="removeTeacherMaterial(\\''+safeText(item.id)+'\\')">Remove</button></div>';
+ }).join(''):'<div class="empty">No materials uploaded yet.</div>';
 }
 function showTeacherMaterialSelection(){
  const file=document.getElementById('teacherMaterialFile')?.files?.[0];
@@ -316,6 +320,32 @@ async function uploadTeacherMaterial(createOutline=false){
   const message=error?.message||'Unknown upload error';
   status.textContent=message.includes('Bucket not found')||message.includes('not found')?'The private course-materials storage bucket has not been created yet. Follow the setup instructions in MY_LEARN_AI_SETUP.md.':'Upload failed: '+message;
  }
+}
+async function generateFromTeacherMaterial(id,kind){
+ const status=document.getElementById('teacherMaterialStatus');
+ const item=(d.courseMaterials||[]).find(material=>material.id===id);
+ if(currentRole!=='instructor'||!currentUser||!item){status.textContent='Please sign in with the instructor account that owns this material.';return;}
+ if(!['TXT','MD'].includes(item.type)){status.textContent='This file format is not yet supported for text extraction.';return;}
+ status.textContent='Reading your private document…';
+ try{
+  const {data,error}=await supabaseClient.storage.from('course-materials').download(item.storagePath);
+  if(error)throw error;
+  const source=(await data.text()).slice(0,6500);
+  if(!source.trim())throw new Error('This document appears to be empty.');
+  const tasks={
+   lesson_material:'Create complete teaching-ready lesson materials from the supplied document. Organise the content into logical lessons. For each lesson include a title, learning objectives, detailed beginner-friendly notes, key terms, worked examples, practical activity, recap and five assessment questions with answers. Clearly distinguish source content from your own suggested additions. Do not invent facts or citations.',
+   course_outline:'Create a detailed editable course outline from the supplied document. Identify the intended learners, prerequisites, learning outcomes, modules, lessons in a sensible sequence, practical activities and assessment plan. Suggest additional research topics and resources to verify. Clearly label all suggestions and do not invent citations.',
+   assessment:'Create a teacher-reviewed quiz based only on the supplied document. Produce 12 multiple-choice questions, each with four options, the correct answer and a short explanation. Cover recall, understanding and practical application. Do not introduce unsupported facts.'
+  };
+  assistantMode=kind==='assessment'?'lesson_material':kind;
+  const prompt=tasks[kind]+'\\n\\nMaterial title: '+(item.title||item.fileName)+'\\nSource file: '+item.fileName+'\\n\\nDOCUMENT TEXT:\\n'+source;
+  assistantConversation.push({role:'user',content:'Please '+(kind==='assessment'?'create quiz questions':kind==='course_outline'?'build a course outline':'generate lesson materials')+' from my uploaded material: '+item.fileName});
+  renderAssistantMessages();
+  document.getElementById('assistantInput').value=prompt;
+  status.textContent='Document loaded. Sending it to My Learn AI…';
+  go('assistant');
+  document.getElementById('assistantForm').requestSubmit();
+ }catch(error){status.textContent='Could not read this material: '+(error?.message||'Unknown error');}
 }
 async function removeTeacherMaterial(id){
  const item=(d.courseMaterials||[]).find(material=>material.id===id);
