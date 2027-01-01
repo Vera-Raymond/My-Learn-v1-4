@@ -67,7 +67,7 @@
   <h3>My Course Library</h3>
   <button class="btn" id="addCourseButton" onclick="showCourseForm()">+ Add Course</button>
  </div>
- <div id="courseLibrary"></div>
+ <div id="studentDiscoveryTools" class="hidden" style="margin:12px 0"><div class="formgrid"><div class="field"><label for="studentCourseSearch">Find a course</label><input id="studentCourseSearch" type="search" placeholder="Search courses, skills or topics" oninput="renderStudentCatalog()"></div><div class="field"><label for="studentCourseFilter">Show courses</label><select id="studentCourseFilter" onchange="renderStudentCatalog()"><option value="all">All published courses</option><option value="free">Free courses</option><option value="paid">Paid courses</option><option value="enrolled">My enrolled courses</option></select></div></div><div class="muted" id="studentCatalogSummary" aria-live="polite"></div></div><div id="courseLibrary"></div>
 </div>
 
 <div class="card hidden" id="courseForm" style="margin-top:15px">
@@ -294,7 +294,6 @@ async function uploadTeacherMaterial(createOutline=false){
  const ext=(file.name.split('.').pop()||'').toLowerCase();
  if(!['txt','md','pdf','doc','docx','ppt','pptx'].includes(ext)){status.textContent='This file type is not supported.';return;}
  const isText=ext==='txt'||ext==='md';
- if(createOutline&&!isText){status.textContent='Automatic text analysis currently supports TXT and Markdown. Upload this file first; PDF, Word and PowerPoint reading is the next document-processing milestone.';return;}
  status.textContent='Uploading securely…';
  try{
   const safeName=file.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-100)||'course-material.'+ext;
@@ -309,8 +308,8 @@ async function uploadTeacherMaterial(createOutline=false){
   document.getElementById('teacherMaterialSelection').textContent='No file selected.';
   status.textContent='Upload complete. Your private teaching material is saved.';
   if(createOutline){
-   const source=await file.text();
-   const excerpt=source.slice(0,6500);
+   const excerpt=await extractTeacherDocumentText(file,ext.toUpperCase());
+   if(!excerpt.trim())throw new Error('No readable text was found in this file. Scanned PDFs may need OCR.');
    assistantMode='course_outline';
    document.getElementById('assistantInput').value='Create a detailed editable course outline from the following uploaded teaching material. Extract the main topics and arrange them into modules and lessons. Include learning outcomes, practical activities, assessment ideas and suggested additional resources. Do not invent facts beyond the supplied material; clearly label suggestions.\\n\\nMaterial title: '+title+'\\nOriginal filename: '+file.name+'\\n\\nDOCUMENT TEXT:\\n'+excerpt;
    go('assistant');
@@ -1740,7 +1739,7 @@ async function loadStudentCatalog(){
  if(ids.length){
   const lessonsResult=await supabaseClient.from('lessons')
    .select('id,course_id,title,description,content,video_url,resource_url,lesson_order,is_published')
-   .in('course_id',ids).order('lesson_order');
+   .in('course_id',ids).eq('is_published',true).order('lesson_order');
   if(lessonsResult.error)throw new Error('Published lessons: '+lessonsResult.error.message);
   lessonRows=lessonsResult.data||[];
  }
@@ -1808,7 +1807,19 @@ function renderStudentCatalog(){
  const library=document.getElementById('courseLibrary');
  if(!library)return;
  const activeId=d.activeCourseId;
- library.innerHTML=studentCatalog.length?studentCatalog.map(c=>{
+ const tools=document.getElementById('studentDiscoveryTools');
+ if(tools)tools.classList.toggle('hidden',currentRole!=='student');
+ const search=(document.getElementById('studentCourseSearch')?.value||'').trim().toLowerCase();
+ const filter=document.getElementById('studentCourseFilter')?.value||'all';
+ const visible=studentCatalog.filter(course=>{
+  const paid=course.is_free!==true&&Number(course.price)>0;
+  const enrolled=studentHasAccess(course.id);
+  const matchesText=!search||[course.title,course.description].some(value=>String(value||'').toLowerCase().includes(search));
+  return matchesText&&(filter==='all'||(filter==='free'&&!paid)||(filter==='paid'&&paid)||(filter==='enrolled'&&enrolled));
+ });
+ const summary=document.getElementById('studentCatalogSummary');
+ if(summary)summary.textContent=visible.length+' of '+studentCatalog.length+' published courses · '+studentCatalog.filter(course=>studentHasAccess(course.id)).length+' enrolled';
+ library.innerHTML=visible.length?visible.map(c=>{
   const enrolled=studentHasAccess(c.id);
   const paid=c.is_free!==true&&Number(c.price)>0;
   const price=paid?'₦'+Number(c.price).toLocaleString('en-NG'):'Free';
@@ -1822,7 +1833,7 @@ function renderStudentCatalog(){
     paid?`<button type="button" class="btn" data-course-action="student-pay" data-course-id="${safeText(c.id)}">Pay ${price}</button>`:
     `<button type="button" class="btn" data-course-action="student-enroll" data-course-id="${safeText(c.id)}">Enroll free</button>`}
   </div>`;
- }).join(''):'<p class="muted">There are no published courses available yet.</p>';
+ }).join(''):'<p class="muted">No courses match this search or filter. Try another search or choose all published courses.</p>';
 }
 async function openStudentCourse(courseId){
  const course=d.courses.find(c=>c.id===courseId);
