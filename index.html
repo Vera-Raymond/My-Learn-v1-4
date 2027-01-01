@@ -446,9 +446,9 @@ function saveAssistantDraftAsCourse(messageIndex){
  if(!sections.length)sections=[{title:'AI-generated lesson draft',body:draft.content}];
  sections=sections.slice(0,30);
  const course={
-  id:'course-ai-'+Date.now(),title:title.trim(),description,is_free:true,price:0,
-  lessons:sections.map((section,index)=>({t:section.title.slice(0,100)||'Lesson '+(index+1),d:'AI-generated draft lesson. Review before publishing.',level:'Beginner',category:'General Lesson',resource:'',reading:section.body,exercise:'Review the lesson notes and write a short summary of the key ideas.',video:'',done:false,open:index===0})),
-  scores:{},levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]},aiDraft:true
+  id:'course-ai-'+Date.now(),title:title.trim(),description,is_free:true,price:0,is_published:false,
+  lessons:sections.map((section,index)=>({t:section.title.slice(0,100)||'Lesson '+(index+1),d:'AI-generated draft lesson. Review before publishing.',level:'Beginner',category:'General Lesson',resource:'',reading:section.body,exercise:'Review the lesson notes and write a short summary of the key ideas.',video:'',done:false,open:index===0,is_published:false})),
+  scores:{},levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]},aiDraft:true,aiReviewed:false
  };
  d.courses=Array.isArray(d.courses)?d.courses:[];
  d.courses.push(course);
@@ -946,6 +946,19 @@ function editCourse(id){
  alert('Course details and pricing saved. Cloud sync will update Supabase automatically.');
 }
 
+function publishAIDraftCourse(id){
+ const course=d.courses.find(item=>item.id===id);
+ if(!course||!course.aiDraft)return;
+ if(currentRole!=='instructor'){alert('Only the instructor can publish this course.');return;}
+ if(!course.lessons||!course.lessons.length){alert('Add at least one lesson before publishing.');return;}
+ if(!confirm('Publish "'+course.title+'" for students? Confirm that you have reviewed the course description, every lesson, links, exercises and assessment content.'))return;
+ course.aiReviewed=true;
+ course.aiDraft=false;
+ course.is_published=true;
+ course.lessons.forEach(lesson=>{lesson.is_published=true;});
+ save();
+ alert('Your course is marked for publication. My Learn will now sync the published course and lessons to Supabase. Check the cloud-sync status before sharing it with students.');
+}
 function enrollInCourse(localCourseId){
  const course=d.courses.find(c=>c.id===localCourseId);
  if(!course)return;
@@ -988,6 +1001,7 @@ function bindCourseLibraryActions(){
   else if(action==='select')selectCourse(id);
   else if(action==='delete')deleteCourse(id);
   else if(action==='edit')editCourse(id);
+  else if(action==='publish-ai-draft')publishAIDraftCourse(id);
  });
 }
 
@@ -1006,6 +1020,7 @@ function searchCourses(){
      <b>${safeText(c.title)}</b>
      <div class="muted">${safeText(c.description||'')}</div>
      <div class="muted">${(c.lessons||[]).length} lessons</div>
+     <div class="muted">${c.aiDraft?'AI draft · Not published':(c.is_published?'Published':'Not published')}</div>
      <div class="muted">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':((c.is_free===false||Number(c.price)>0)?'Paid course · ₦'+Number(c.price).toLocaleString('en-NG'):'Free course · Not enrolled')}</div>
     </div>
     <button type="button" class="btn secondary" data-course-action="enroll" data-course-id="${safeText(c.id)}">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':((c.is_free===false||Number(c.price)>0)?'Paid course':'Enroll free')}</button>
@@ -1018,6 +1033,8 @@ function searchCourses(){
     <button type="button" class="btn secondary" data-course-action="edit" data-course-id="${safeText(c.id)}">
      Edit
     </button>
+    ${c.aiDraft?'<button type="button" class="btn" data-course-action="publish-ai-draft" data-course-id="${safeText(c.id)}">Review & publish</button>':''}
+    ${c.aiDraft?'<button type="button" class="btn" data-course-action="publish-ai-draft" data-course-id="${safeText(c.id)}">Review & publish</button>':''}
    </div>
   `).join(''):'<p class="muted">No matching courses found.</p>';
 }
@@ -1311,6 +1328,7 @@ document.getElementById('courseLibrary').innerHTML=`
      <b>${safeText(c.title)}</b>
      <div class="muted">${safeText(c.description||'')}</div>
      <div class="muted">${(c.lessons||[]).length} lessons</div>
+     <div class="muted">${c.aiDraft?'AI draft · Not published':(c.is_published?'Published':'Not published')}</div>
      <div class="muted">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled · Free access':'Free course · Not enrolled'}</div>
     </div>
     <button type="button" class="btn secondary" data-course-action="enroll" data-course-id="${safeText(c.id)}">${d.enrollments.some(e=>e.courseLocalId===c.id&&e.access_status==='active')?'Enrolled':'Enroll free'}</button>
