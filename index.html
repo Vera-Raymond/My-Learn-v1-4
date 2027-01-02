@@ -1888,7 +1888,10 @@ async function loadStudentCatalog(){
   id:c.id,_cloudId:c.id,title:c.title,description:c.description||'',price:Number(c.price)||0,
   is_free:c.is_free===true,lessons:c.lessons,scores:c.scores||{},levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]}
  }));
- if(!hasTeacherAccess())d.courses=enrolledStudentCourses;
+ if(!hasTeacherAccess()){
+  const ownedDrafts=d.courses.filter(course=>course.is_published!==true&&course._cloudId&&course.instructor_id===currentUser.id);
+  d.courses=[...enrolledStudentCourses.filter(course=>!ownedDrafts.some(draft=>draft._cloudId===course._cloudId)),...ownedDrafts];
+ }
  if(!hasTeacherAccess()&&!d.courses.some(c=>c.id===d.activeCourseId)&&d.courses.length){
   d.activeCourseId=d.courses[0].id;
   d.lessons=d.courses[0].lessons;
