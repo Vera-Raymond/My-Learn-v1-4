@@ -2058,6 +2058,16 @@ async function syncOwnedLegacyDrafts(){
   course.is_published=false;
   if(course.price===undefined)course.price=Number(row.price)||0;
   if(course.is_free===undefined)course.is_free=row.is_free===true;
+  // When a draft is first opened on a device, hydrate its existing cloud
+  // lessons before syncing. Never replace an already edited local lesson list.
+  if(!Array.isArray(course.lessons)||course.lessons.length===0){
+   course.lessons=cloudLessons.map(item=>({
+    t:item.title,d:item.description||'',...decodeLessonContent(item.content),
+    video:item.video_url||'',resource:item.resource_url||'',level:'Beginner',
+    category:'General Lesson',done:false,videoWatched:false,exerciseCompleted:false,
+    open:true,_cloudId:item.id
+   }));
+  }
   const courseUpdate=await supabaseClient.from('courses').update({
    title:course.title,description:course.description||''
   }).eq('id',row.id).eq('instructor_id',currentUser.id).eq('is_published',false);
