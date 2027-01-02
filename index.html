@@ -263,6 +263,15 @@ let currentUser = null;
 let currentRole = "student";
 function hasStudentAccess(){return currentRole==="student"||currentRole==="both";}
 function hasTeacherAccess(){return currentRole==="instructor"||currentRole==="both";}
+function isLegacyDraftOwner(course){
+ return !!(currentUser&&course&&course._cloudId&&course.instructor_id===currentUser.id&&course.is_published!==true);
+}
+function canManageCourseLessons(course){
+ return hasTeacherAccess()||isLegacyDraftOwner(course);
+}
+function canManageActiveCourseLessons(){
+ return canManageCourseLessons(d.courses.find(course=>course.id===d.activeCourseId));
+}
 let appStarted = false;
 let reminderTimer = null;
 let cloudSyncTimer = null;
@@ -1120,7 +1129,8 @@ if(id==='video-clipping'){
 }
 
 function showLessonForm(){
- if(!hasTeacherAccess()){alert('Only approved instructors can add lessons. Existing draft-owner access will be enabled after the security migration.');return;}
+ const course=d.courses.find(item=>item.id===d.activeCourseId);
+ if(!canManageCourseLessons(course)){alert('Only approved instructors or the owner of an eligible unpublished draft can add lessons.');return;}
  document.getElementById('lessonForm').classList.remove('hidden');
  document.getElementById('lessonTitle').focus();
 }
@@ -1132,7 +1142,7 @@ function hideLessonForm(){
 
 function createLesson(event){
  event.preventDefault();
- if(!hasTeacherAccess()){alert('Only approved instructors can add lessons.');return;}
+ if(!canManageActiveCourseLessons()){alert('You do not have permission to add lessons to this course.');return;}
 
  const title=document.getElementById('lessonTitle').value.trim();
  const description=document.getElementById('lessonDescription').value.trim();
@@ -1176,7 +1186,7 @@ function createLesson(event){
 
 
 function editLesson(index){
- if(!hasTeacherAccess()){alert('Only approved instructors can edit lessons.');return;}
+ if(!canManageActiveCourseLessons()){alert('You do not have permission to edit lessons in this course.');return;}
  const lesson=d.lessons[index];
 
  if(!lesson)return;
@@ -1233,8 +1243,8 @@ function editLesson(index){
 async function deleteLesson(index){
  const lesson=d.lessons[index];
  if(!lesson)return;
- if(!hasTeacherAccess()){alert('Only approved instructors can delete lessons. Existing draft-owner access will be enabled after the security migration.');return;}
  const activeCourse=d.courses.find(course=>course.id===d.activeCourseId);
+ if(!canManageCourseLessons(activeCourse)){alert('You do not have permission to delete lessons in this course.');return;}
  if(!activeCourse){alert('The current course could not be identified. Nothing was deleted.');return;}
  if(!confirm('Are you sure you want to delete "'+lesson.t+'"? If students have progress or assessment history, My Learn will block the deletion.'))return;
 
@@ -1271,7 +1281,7 @@ async function deleteLesson(index){
 
 
 function moveLesson(index,direction){
- if(!hasTeacherAccess()){alert('Only approved instructors can reorder lessons.');return;}
+ if(!canManageActiveCourseLessons()){alert('You do not have permission to reorder lessons in this course.');return;}
  const target=index+direction;
 
  if(target<0||target>=d.lessons.length)return;
