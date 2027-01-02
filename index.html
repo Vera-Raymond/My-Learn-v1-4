@@ -1086,6 +1086,7 @@ function searchCourses(){
 }
 
 function deleteCourse(id){
+  if(!hasTeacherAccess()){alert('Only approved instructors can delete courses.');return;}
   const course=d.courses.find(c=>c.id===id);
 
   if(!course)return;
@@ -1396,7 +1397,7 @@ document.getElementById('courseLibrary').innerHTML=`
 `;
 }
 
- const active=d.courses.find(c=>c.id===d.activeCourseId)||{id:null,title:'',description:'',feedback:{},certificateId:''};
+ const active=d.courses.find(c=>c.id===d.activeCourseId)||(hasTeacherAccess()?studentCatalog.find(c=>c.id===d.activeCourseId&&studentHasAccess(c.id)):null)||{id:null,title:'',description:'',feedback:{},certificateId:''};
  const activeTitle=document.getElementById('activeCourseTitle');
  const activeDescription=document.getElementById('activeCourseDescription');
  if(active.id){activeTitle.textContent=active.title;activeDescription.textContent=active.description||'Your learning course';}
@@ -1984,6 +1985,9 @@ function setCloudStatus(message,isError=false){
 }
 async function saveStudentProgress(){
  if(!currentUser||!hasStudentAccess()||!Array.isArray(d.lessons))return 0;
+ // Combined accounts may be viewing their own teacher course. Never record
+ // progress against that course as if they were its student.
+ if(hasTeacherAccess()&&(!studentHasAccess(d.activeCourseId)||!studentCatalog.some(c=>c.id===d.activeCourseId)))return 0;
  let saved=0;
  for(const lesson of d.lessons){
   if(!lesson._cloudId)continue;
