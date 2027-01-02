@@ -1857,24 +1857,25 @@ async function loadStudentCatalog(){
  });
  const enrolledIds=new Set(studentCloudEnrollments.filter(e=>e.access_status==='active'&&
   (e.payment_status==='not_required'||e.payment_status==='paid')).map(e=>e.course_id));
- d.courses=studentCatalog.filter(c=>enrolledIds.has(c.id)).map(c=>({
+ const enrolledStudentCourses=studentCatalog.filter(c=>enrolledIds.has(c.id)).map(c=>({
   id:c.id,_cloudId:c.id,title:c.title,description:c.description||'',price:Number(c.price)||0,
   is_free:c.is_free===true,lessons:c.lessons,scores:c.scores||{},levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]}
  }));
- if(!d.courses.some(c=>c.id===d.activeCourseId)&&d.courses.length){
+ if(!hasTeacherAccess())d.courses=enrolledStudentCourses;
+ if(!hasTeacherAccess()&&!d.courses.some(c=>c.id===d.activeCourseId)&&d.courses.length){
   d.activeCourseId=d.courses[0].id;
   d.lessons=d.courses[0].lessons;
   d.scores={};
   d.levelAssessments={};
   d.customQuestions={Beginner:[],Intermediate:[],Advanced:[]};
  }
- if(!d.courses.length){
+ if(!hasTeacherAccess()&&!d.courses.length){
   d.activeCourseId='';
   d.lessons=[];
   d.scores={};
   d.levelAssessments={};
  }
- const activeStudentCourse=d.courses.find(c=>c.id===d.activeCourseId);
+ const activeStudentCourse=hasTeacherAccess()?studentCatalog.find(c=>c.id===d.activeCourseId&&enrolledIds.has(c.id)):d.courses.find(c=>c.id===d.activeCourseId);
  if(activeStudentCourse){
   d.lessons=activeStudentCourse.lessons;
   d.scores=activeStudentCourse.scores||{};
@@ -1891,7 +1892,7 @@ function renderStudentCatalog(){
  if(!library)return;
  const activeId=d.activeCourseId;
  const tools=document.getElementById('studentDiscoveryTools');
- if(tools)tools.classList.toggle('hidden',currentRole!=='student');
+ if(tools)tools.classList.toggle('hidden',!hasStudentAccess());
  const search=(document.getElementById('studentCourseSearch')?.value||'').trim().toLowerCase();
  const filter=document.getElementById('studentCourseFilter')?.value||'all';
  const visible=studentCatalog.filter(course=>{
@@ -1919,7 +1920,7 @@ function renderStudentCatalog(){
  }).join(''):'<p class="muted">No courses match this search or filter. Try another search or choose all published courses.</p>';
 }
 async function openStudentCourse(courseId){
- const course=d.courses.find(c=>c.id===courseId);
+ const course=hasTeacherAccess()?studentCatalog.find(c=>c.id===courseId):d.courses.find(c=>c.id===courseId);
  if(!course||!studentHasAccess(courseId)){alert('Enrolment is required before opening this course.');return;}
  d.activeCourseId=course.id;d.lessons=course.lessons;d.scores=course.scores||{};
  d.levelAssessments=course.levelAssessments||{};d.customQuestions=course.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
@@ -1952,7 +1953,7 @@ async function startStudentPayment(courseId){
  location.href=data.authorization_url;
 }
 async function handlePaystackReturn(){
- if(handlingPaystackReturn||!currentUser||currentRole!=='student')return;
+ if(handlingPaystackReturn||!currentUser||!hasStudentAccess())return;
  const params=new URLSearchParams(location.search);
  const reference=params.get('reference')||params.get('trxref');
  if(!reference)return;
@@ -1973,7 +1974,7 @@ function setCloudStatus(message,isError=false){
  if(el){el.textContent='Cloud sync: '+message;el.style.color=isError?'#b42318':'';}
 }
 async function saveStudentProgress(){
- if(!currentUser||currentRole!=='student'||!Array.isArray(d.lessons))return 0;
+ if(!currentUser||!hasStudentAccess()||!Array.isArray(d.lessons))return 0;
  let saved=0;
  for(const lesson of d.lessons){
   if(!lesson._cloudId)continue;
@@ -2018,6 +2019,7 @@ async function syncCloudData(showAlert=false){
  }
  let syncedCourses=0,syncedLessons=0,syncedProgress=0,syncedAssessments=0,syncedAttempts=0,syncedQuestions=0,syncedEnrollments=0;
  try{
+  if(hasStudentAccess())syncedProgress=await saveStudentProgress();
   for(const course of d.courses){
    let cloudCourseId=course._cloudId||null;
    let cloudCourse=null;
