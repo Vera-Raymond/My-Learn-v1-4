@@ -546,10 +546,15 @@ d.globalPreferences=d.globalPreferences&&typeof d.globalPreferences==='object'?d
  d.levelAssessments=d.levelAssessments||{};
  d.customQuestions=d.customQuestions||{Beginner:[],Intermediate:[],Advanced:[]};
  try{
-  const {data,error}=await supabaseClient.from('profiles').select('full_name, role').eq('id',currentUser.id).maybeSingle();
-  if(error) console.warn('Profile lookup:',error.message);
+  const {data,error}=await supabaseClient.from('profiles').select('full_name').eq('id',currentUser.id).maybeSingle();
+  if(error)throw new Error('Profile lookup: '+error.message);
+  const rolesResult=await supabaseClient.from('user_roles').select('role').eq('user_id',currentUser.id);
+  if(rolesResult.error)throw new Error('Account permissions could not be verified: '+rolesResult.error.message);
+  const assignedRoles=(rolesResult.data||[]).map(item=>item.role);
+  const approvedStudent=assignedRoles.includes('student');
+  const approvedInstructor=assignedRoles.includes('instructor')||assignedRoles.includes('admin');
+  currentRole=approvedStudent&&approvedInstructor?'both':(approvedInstructor?'instructor':'student');
   const fullName=data?.full_name || currentUser.user_metadata?.full_name || '';
-  currentRole=(Array.isArray(currentUser.user_metadata?.my_learn_roles)&&currentUser.user_metadata.my_learn_roles.includes("student")&&currentUser.user_metadata.my_learn_roles.includes("instructor"))?"both":((data?.role==="instructor"||currentUser.user_metadata?.account_type==="instructor")?"instructor":"student");
   document.getElementById("accountRoleBadge").textContent=currentRole==="both"?"Student + Teacher":(currentRole==="instructor"?"Instructor":"Student");
   document.getElementById("addCourseButton").classList.toggle("hidden",!hasTeacherAccess());
   if(fullName && !d.name){d.name=fullName;localStorage.setItem(KEY,JSON.stringify(d));}
@@ -904,6 +909,7 @@ function safeText(value){
 
 function createCourse(event){
  event.preventDefault();
+ if(!hasTeacherAccess()){alert('Only approved instructors can create courses.');return;}
 
  const title=document.getElementById('courseTitle').value.trim();
  const description=document.getElementById('courseDescription').value.trim();
@@ -942,6 +948,7 @@ function createCourse(event){
 }
 
 function editCourse(id){
+ if(!hasTeacherAccess()){alert('Only approved instructors can change course details or pricing.');return;}
  const course=d.courses.find(c=>c.id===id);
 
  if(!course)return;
@@ -1104,6 +1111,7 @@ if(id==='video-clipping'){
 }
 
 function showLessonForm(){
+ if(!hasTeacherAccess()){alert('Only approved instructors can add lessons. Existing draft-owner access will be enabled after the security migration.');return;}
  document.getElementById('lessonForm').classList.remove('hidden');
  document.getElementById('lessonTitle').focus();
 }
@@ -1115,6 +1123,7 @@ function hideLessonForm(){
 
 function createLesson(event){
  event.preventDefault();
+ if(!hasTeacherAccess()){alert('Only approved instructors can add lessons.');return;}
 
  const title=document.getElementById('lessonTitle').value.trim();
  const description=document.getElementById('lessonDescription').value.trim();
@@ -1158,6 +1167,7 @@ function createLesson(event){
 
 
 function editLesson(index){
+ if(!hasTeacherAccess()){alert('Only approved instructors can edit lessons.');return;}
  const lesson=d.lessons[index];
 
  if(!lesson)return;
@@ -1211,45 +1221,43 @@ function editLesson(index){
  alert('Lesson updated successfully!');
 }
 
-function deleteLesson(index){
+async function deleteLesson(index){
  const lesson=d.lessons[index];
-
  if(!lesson)return;
+ if(!hasTeacherAccess()){alert('Only approved instructors can delete lessons. Existing draft-owner access will be enabled after the security migration.');return;}
+ const activeCourse=d.courses.find(course=>course.id===d.activeCourseId);
+ if(!activeCourse){alert('The current course could not be identified. Nothing was deleted.');return;}
+ if(!confirm('Are you sure you want to delete "'+lesson.t+'"? If students have progress or assessment history, My Learn will block the deletion.'))return;
 
- const confirmDelete=confirm(
-  'Are you sure you want to delete "'+lesson.t+'"?'
- );
-
- if(!confirmDelete)return;
+ // Delete the cloud record first. Never remove the local copy unless Supabase confirms.
+ if(lesson._cloudId&&activeCourse._cloudId){
+  try{
+   const result=await supabaseClient.from('lessons').delete()
+    .eq('id',lesson._cloudId).eq('course_id',activeCourse._cloudId)
+    .select('id').maybeSingle();
+   if(result.error)throw result.error;
+   if(!result.data){alert('Supabase did not confirm deletion. The lesson was kept in My Learn.');return;}
+  }catch(error){
+   const message=error?.message||'Unknown database error';
+   alert('The lesson was not deleted. '+message);
+   return;
+  }
+ }
 
  const removedLevel=lesson.level||'Beginner';
  d.lessons.splice(index,1);
  const levelOrder=['Beginner','Intermediate','Advanced'];
  levelOrder.slice(levelOrder.indexOf(removedLevel)).forEach(level=>d.levelAssessments[level]=undefined);
-
  const updatedScores={};
-
  Object.keys(d.scores).forEach(key=>{
   const oldIndex=Number(key);
-
-  if(oldIndex<index){
-   updatedScores[key]=d.scores[key];
-  }else if(oldIndex>index){
-   updatedScores[oldIndex-1]=d.scores[key];
-  }
+  if(oldIndex<index)updatedScores[key]=d.scores[key];
+  else if(oldIndex>index)updatedScores[oldIndex-1]=d.scores[key];
  });
-
  d.scores=updatedScores;
-
- if(d.lessons.length>0){
-  d.lessons.forEach((item,i)=>{
-   item.open=i===0||item.done||d.lessons[i-1].done;
-  });
- }
-
+ if(d.lessons.length>0)d.lessons.forEach((item,i)=>{item.open=i===0||item.done||d.lessons[i-1].done;});
  save();
-
- alert('Lesson deleted successfully!');
+ alert('Lesson deleted successfully.');
 }
 
 
@@ -1798,7 +1806,7 @@ restore.onchange=e=>{
  }
 }
 async function loadStudentCatalog(){
- if(currentRole!=='student'||!currentUser)return;
+ if(!hasStudentAccess()||!currentUser)return;
  const coursesResult=await supabaseClient.from('courses')
   .select('id,title,description,price,is_free,is_published')
   .eq('is_published',true).order('title');
@@ -1996,7 +2004,7 @@ async function syncCloudData(showAlert=false){
  if(!currentUser||cloudSyncRunning)return;
  cloudSyncRunning=true;
  setCloudStatus('syncing…');
- if(hasStudentAccess()){
+ if(hasStudentAccess()&&!hasTeacherAccess()){
   try{
    const savedProgress=await saveStudentProgress();
    await loadStudentCatalog();
@@ -2036,8 +2044,9 @@ async function syncCloudData(showAlert=false){
    }
    course._cloudId=cloudCourseId;
    syncedCourses++;
-   // Sync only enrolments the learner explicitly created in My Learn.
-   const localEnrollment=d.enrollments.find(e=>e.courseLocalId===course.id);
+   // Combined accounts run the teacher sync here; student enrolments are loaded
+   // separately from Supabase and must not be created against the user's own courses.
+   const localEnrollment=hasStudentAccess()?null:d.enrollments.find(e=>e.courseLocalId===course.id);
    if(localEnrollment){
     const existingEnrollment=await supabaseClient.from('enrollments').select('id').eq('student_id',currentUser.id).eq('course_id',cloudCourseId).maybeSingle();
     if(existingEnrollment.error)throw new Error('Enrollment lookup: '+existingEnrollment.error.message);
@@ -2079,18 +2088,20 @@ async function syncCloudData(showAlert=false){
     }
     lesson._cloudId=cloudLessonId;
     syncedLessons++;
-    const score=(course.id===d.activeCourseId?d.scores:course.scores||{})[index]||null;
-    const progressPayload={student_id:currentUser.id,lesson_id:cloudLessonId,is_completed:!!lesson.done,video_progress:lesson.videoWatched?100:0,assessment_score:score&&Number.isFinite(Number(score.score))?Number(score.score):null,assessment_passed:!!(score&&score.pass),completed_at:lesson.done?new Date().toISOString():null,updated_at:new Date().toISOString()};
-    const prior=await supabaseClient.from('lesson_progress').select('id').eq('student_id',currentUser.id).eq('lesson_id',cloudLessonId).maybeSingle();
-    if(prior.error)throw new Error('Progress lookup: '+prior.error.message);
-    if(prior.data){
-     const update=await supabaseClient.from('lesson_progress').update(progressPayload).eq('id',prior.data.id);
-     if(update.error)throw new Error('Progress save: '+update.error.message);
-    }else{
-     const insert=await supabaseClient.from('lesson_progress').insert(progressPayload);
-     if(insert.error)throw new Error('Progress creation: '+insert.error.message);
+    if(!hasStudentAccess()){
+     const score=(course.id===d.activeCourseId?d.scores:course.scores||{})[index]||null;
+     const progressPayload={student_id:currentUser.id,lesson_id:cloudLessonId,is_completed:!!lesson.done,video_progress:lesson.videoWatched?100:0,assessment_score:score&&Number.isFinite(Number(score.score))?Number(score.score):null,assessment_passed:!!(score&&score.pass),completed_at:lesson.done?new Date().toISOString():null,updated_at:new Date().toISOString()};
+     const prior=await supabaseClient.from('lesson_progress').select('id').eq('student_id',currentUser.id).eq('lesson_id',cloudLessonId).maybeSingle();
+     if(prior.error)throw new Error('Progress lookup: '+prior.error.message);
+     if(prior.data){
+      const update=await supabaseClient.from('lesson_progress').update(progressPayload).eq('id',prior.data.id);
+      if(update.error)throw new Error('Progress save: '+update.error.message);
+     }else{
+      const insert=await supabaseClient.from('lesson_progress').insert(progressPayload);
+      if(insert.error)throw new Error('Progress creation: '+insert.error.message);
+     }
+     syncedProgress++;
     }
-    syncedProgress++;
    }
    // Sync the assessment question bank (built-in lesson/final questions and custom final questions).
    async function syncQuestionBank(title, lessonId, items, assessmentType){
@@ -2163,6 +2174,7 @@ async function syncCloudData(showAlert=false){
    }
   }
   localStorage.setItem(KEY,JSON.stringify(d));
+  if(hasStudentAccess())await loadStudentCatalog();
   setCloudStatus(`${syncedCourses} courses · ${syncedLessons} lessons · ${syncedEnrollments} enrollments · ${syncedProgress} progress · ${syncedAssessments} assessments · ${syncedAttempts} attempts · ${syncedQuestions} questions saved`);
   if(showAlert)alert('Cloud sync completed successfully. Your courses, lessons, free enrolments, lesson progress, assessment questions and assessment records have been sent to Supabase.');
  }catch(error){
