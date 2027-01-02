@@ -2031,6 +2031,56 @@ async function saveStudentProgress(){
  }
  return saved;
 }
+async function syncOwnedLegacyDrafts(){
+ if(!currentUser||hasTeacherAccess())return {courses:0,lessons:0};
+ const owned=await supabaseClient.from('courses')
+  .select('id,title,description,instructor_id,price,is_free,is_published')
+  .eq('instructor_id',currentUser.id).eq('is_published',false);
+ if(owned.error)throw new Error('Your draft courses: '+owned.error.message);
+ const rows=owned.data||[];
+ let syncedCourses=0,syncedLessons=0;
+ for(const row of rows){
+  let course=d.courses.find(item=>item._cloudId===row.id||item.id===row.id);
+  const lessonResult=await supabaseClient.from('lessons')
+   .select('id,course_id,title,description,content,video_url,resource_url,lesson_order,is_published')
+   .eq('course_id',row.id).order('lesson_order');
+  if(lessonResult.error)throw new Error('Draft lessons lookup: '+lessonResult.error.message);
+  const cloudLessons=lessonResult.data||[];
+  if(!course){
+   course={id:row.id,_cloudId:row.id,instructor_id:row.instructor_id,title:row.title,description:row.description||'',price:Number(row.price)||0,is_free:row.is_free===true,is_published:false,lessons:[],scores:{},levelAssessments:{},customQuestions:{Beginner:[],Intermediate:[],Advanced:[]}};
+   d.courses.push(course);
+  }
+  course._cloudId=row.id;
+  course.instructor_id=row.instructor_id;
+  course.is_published=false;
+  if(course.price===undefined)course.price=Number(row.price)||0;
+  if(course.is_free===undefined)course.is_free=row.is_free===true;
+  const courseUpdate=await supabaseClient.from('courses').update({
+   title:course.title,description:course.description||''
+  }).eq('id',row.id).eq('instructor_id',currentUser.id).eq('is_published',false);
+  if(courseUpdate.error)throw new Error('Draft details sync: '+courseUpdate.error.message);
+  const localLessons=Array.isArray(course.lessons)?course.lessons:[];
+  for(let index=0;index<localLessons.length;index++){
+   const lesson=localLessons[index];
+   let cloudLesson=lesson._cloudId?cloudLessons.find(item=>item.id===lesson._cloudId):null;
+   if(!cloudLesson)cloudLesson=cloudLessons.find(item=>item.title===lesson.t);
+   const payload={course_id:row.id,title:lesson.t,description:lesson.d||'',content:encodeLessonContent(lesson),video_url:lesson.video||null,resource_url:lesson.resource||null,lesson_order:index+1,is_published:false,updated_at:new Date().toISOString()};
+   if(cloudLesson){
+    const update=await supabaseClient.from('lessons').update(payload).eq('id',cloudLesson.id).eq('course_id',row.id);
+    if(update.error)throw new Error('Draft lesson update: '+update.error.message);
+    lesson._cloudId=cloudLesson.id;
+   }else{
+    const insert=await supabaseClient.from('lessons').insert(payload).select('id').single();
+    if(insert.error)throw new Error('Draft lesson creation: '+insert.error.message);
+    lesson._cloudId=insert.data.id;
+   }
+   syncedLessons++;
+  }
+  syncedCourses++;
+ }
+ localStorage.setItem(KEY,JSON.stringify(d));
+ return {courses:syncedCourses,lessons:syncedLessons};
+}
 async function syncCloudData(showAlert=false){
  if(!currentUser||cloudSyncRunning)return;
  cloudSyncRunning=true;
@@ -2038,10 +2088,11 @@ async function syncCloudData(showAlert=false){
  if(hasStudentAccess()&&!hasTeacherAccess()){
   try{
    const savedProgress=await saveStudentProgress();
+   const drafts=await syncOwnedLegacyDrafts();
    await loadStudentCatalog();
    render();
-   setCloudStatus(studentCatalog.length+' published courses · '+studentCloudEnrollments.length+' enrolments · '+savedProgress+' lesson progress records saved');
-   if(showAlert)alert('Cloud sync completed. Your lesson progress has been saved.');
+   setCloudStatus(studentCatalog.length+' published courses · '+studentCloudEnrollments.length+' enrolments · '+savedProgress+' lesson progress records saved · '+drafts.courses+' owned drafts / '+drafts.lessons+' draft lessons synced');
+   if(showAlert)alert('Cloud sync completed. Your lesson progress and eligible owned draft changes have been saved.');
   }
   catch(error){setCloudStatus('student sync needs attention — '+(error.message||'unknown error'),true);if(showAlert)alert(error.message||'Could not sync your learning progress.');}
   finally{cloudSyncRunning=false;}
