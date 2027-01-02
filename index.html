@@ -553,13 +553,21 @@ d.globalPreferences=d.globalPreferences&&typeof d.globalPreferences==='object'?d
   const assignedRoles=(rolesResult.data||[]).map(item=>item.role);
   const approvedStudent=assignedRoles.includes('student');
   const approvedInstructor=assignedRoles.includes('instructor')||assignedRoles.includes('admin');
+  if(!approvedStudent&&!approvedInstructor)throw new Error('This account has no approved My Learn role. Please contact support or an administrator.');
   currentRole=approvedStudent&&approvedInstructor?'both':(approvedInstructor?'instructor':'student');
   const fullName=data?.full_name || currentUser.user_metadata?.full_name || '';
   document.getElementById("accountRoleBadge").textContent=currentRole==="both"?"Student + Teacher":(currentRole==="instructor"?"Instructor":"Student");
   document.getElementById("addCourseButton").classList.toggle("hidden",!hasTeacherAccess());
   if(fullName && !d.name){d.name=fullName;localStorage.setItem(KEY,JSON.stringify(d));}
   if(hasTeacherAccess())ensureStarterCourses();
- }catch(err){console.warn('Profile lookup failed:',err.message);}
+ }catch(err){
+  console.error('Account permission verification failed:',err);
+  currentUser=null;
+  currentRole=null;
+  showAuthMessage('My Learn could not verify your account permissions. Please try again or contact support. Details: '+(err.message||'Unknown error'));
+  setAuthScreen(true);
+  return;
+ }
  document.getElementById('signedInEmail').textContent=currentUser.email||'';
  setAuthScreen(false);
  startAuthenticatedApp();
@@ -1262,6 +1270,7 @@ async function deleteLesson(index){
 
 
 function moveLesson(index,direction){
+ if(!hasTeacherAccess()){alert('Only approved instructors can reorder lessons.');return;}
  const target=index+direction;
 
  if(target<0||target>=d.lessons.length)return;
