@@ -965,22 +965,29 @@ function createCourse(event){
 }
 
 function editCourse(id){
- if(!hasTeacherAccess()){alert('Only approved instructors can change course details or pricing.');return;}
  const course=d.courses.find(c=>c.id===id);
-
  if(!course)return;
+ const approvedInstructor=hasTeacherAccess();
+ const legacyDraftOwner=isLegacyDraftOwner(course);
+ if(!approvedInstructor&&!legacyDraftOwner){alert('Only approved instructors or the owner of an eligible unpublished draft can edit this course.');return;}
 
  const newTitle=prompt('Enter the new course title:',course.title);
-
  if(newTitle===null)return;
+ if(!newTitle.trim()){alert('Course title cannot be empty.');return;}
+ const newDescription=prompt('Enter the new course description:',course.description||'');
+ if(newDescription===null)return;
 
- if(!newTitle.trim()){
-  alert('Course title cannot be empty.');
+ // Existing student-owned drafts may update descriptive text only.
+ // Pricing and publication controls remain instructor-only.
+ if(legacyDraftOwner&&!approvedInstructor){
+  if(course.is_published===true){alert('Published courses cannot use draft-owner editing.');return;}
+  course.title=newTitle.trim();
+  course.description=newDescription.trim();
+  save();
+  alert('Your draft title and description were saved. Pricing and publication settings remain locked.');
   return;
  }
 
- const newDescription=prompt('Enter the new course description:',course.description||'');
- if(newDescription===null)return;
  const currentType=(course.is_free===false||Number(course.price)>0)?'paid':'free';
  const newType=prompt('Course access: enter FREE or PAID:',currentType);
  if(newType===null)return;
